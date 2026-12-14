@@ -164,6 +164,7 @@ ENV/
 
 # Playwright & Auth
 chrome_state.json
+firebase-service-account.json
 debug_last_page.html
 debug_last_response.json
 .debug/

@@ -1,0 +1,13 @@
+{
+  "projects": {},
+  "targets": {
+    "bcaschedule-904b3": {
+      "hosting": {
+        "bca-chrono": [
+          "bca-chrono"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

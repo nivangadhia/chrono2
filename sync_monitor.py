@@ -27,7 +27,7 @@ from typing import Any, Dict, List, Optional, Tuple
 try:
     from zoneinfo import ZoneInfo
     EASTERN_TZ = ZoneInfo("America/New_York")
-except ImportError:
+except Exception:
     import pytz  # type: ignore
     EASTERN_TZ = pytz.timezone("America/New_York")
 
@@ -428,56 +428,98 @@ def scrape_document_html(doc_url: str, chrome_state_file: str) -> Optional[str]:
 
 
 # ---------------------------------------------------------------------------
-# Supabase Synchronization
+# Firebase Firestore Synchronization
 # ---------------------------------------------------------------------------
 
-def push_to_supabase(
-    supabase_url: str,
-    sync_secret: str,
+_firestore_client = None
+
+
+def init_firestore(
+    service_account_path: Optional[str] = None,
+    service_account_json: Optional[str] = None,
+):
+    """Initializes and caches the Firebase Admin Firestore client."""
+    global _firestore_client
+    if _firestore_client is not None:
+        return _firestore_client
+
+    import firebase_admin
+    from firebase_admin import credentials, firestore
+
+    if not firebase_admin._apps:
+        if service_account_json and service_account_json.strip():
+            cred_dict = json.loads(service_account_json.strip())
+            cred = credentials.Certificate(cred_dict)
+        elif service_account_path and os.path.exists(service_account_path):
+            cred = credentials.Certificate(service_account_path)
+        else:
+            raise FileNotFoundError(
+                "Firebase credentials not found. Set FIREBASE_SERVICE_ACCOUNT_JSON "
+                f"or place your service account JSON at '{service_account_path}'."
+            )
+        firebase_admin.initialize_app(cred)
+
+    _firestore_client = firestore.client()
+    return _firestore_client
+
+
+def push_to_firestore(
     date_str: str,
     absences: List[Dict[str, str]],
     raw_header: Optional[str] = None,
+    service_account_path: Optional[str] = None,
+    service_account_json: Optional[str] = None,
 ) -> Tuple[bool, Dict[str, Any]]:
     """
-    Submits normalized absences payload to Supabase Edge Function 'sync-absences'.
-    Returns (success, response_json).
+    Writes normalized absences and sync metadata directly to Cloud Firestore:
+      - absences/live: current day's live absence list (empty if doc date != today ET)
+      - sync_metadata/status: sync status and timestamps
     """
-    clean_secret = re.sub(r"[\r\n\t]+", "", sync_secret).strip()
-    if clean_secret.lower().startswith("bearer "):
-        clean_secret = clean_secret[7:].strip()
-
-    clean_url = re.sub(r"[\r\n\t]+", "", supabase_url).strip().rstrip("/")
-    endpoint = f"{clean_url}/functions/v1/sync-absences"
-
-    headers = {
-        "Authorization": f"Bearer {clean_secret}",
-        "Content-Type": "application/json",
-    }
-    payload = {
-        "date": date_str,
-        "absences": absences,
-        "raw_header": raw_header,
-    }
-
-    log(f"Submitting {len(absences)} record(s) for {date_str} to Supabase ({endpoint})...")
-
     try:
-        resp = requests.post(endpoint, headers=headers, json=payload, timeout=20)
-    except requests.RequestException as e:
-        log(f"Network request to Supabase failed: {e}", "ERROR")
+        db = init_firestore(service_account_path, service_account_json)
+    except Exception as e:
+        log(f"Firebase initialization failed: {e}", "ERROR")
         return False, {"error": str(e)}
 
-    try:
-        body = resp.json()
-    except Exception:
-        body = {"raw": resp.text}
+    today = get_today_in_new_york()
+    synced_at = datetime.now(timezone.utc).isoformat()
+    is_today = date_str == today
 
-    if resp.status_code >= 200 and resp.status_code < 300:
-        log(f"Supabase sync accepted ({resp.status_code}): {body}", "INFO")
-        return True, body
-    else:
-        log(f"Supabase sync rejected ({resp.status_code}): {body}", "ERROR")
-        return False, body
+    live_absences = absences if is_today else []
+    sync_status = "updated" if is_today else "stale_date"
+
+    live_doc = {
+        "date": today if is_today else date_str,
+        "absences": live_absences,
+        "absence_count": len(live_absences),
+        "is_updated_for_today": is_today,
+        "sync_status": sync_status,
+        "raw_header": raw_header,
+        "synced_at": synced_at,
+    }
+
+    metadata_doc = {
+        "doc_date": date_str,
+        "today_date": today,
+        "is_updated_for_today": is_today,
+        "last_synced_at": synced_at,
+        "absence_count": len(live_absences),
+        "raw_header_text": raw_header,
+        "sync_status": sync_status,
+    }
+
+    log(f"Writing {len(live_absences)} record(s) for {date_str} to Firestore (status: {sync_status})...")
+
+    try:
+        batch = db.batch()
+        batch.set(db.collection("absences").document("live"), live_doc)
+        batch.set(db.collection("sync_metadata").document("status"), metadata_doc)
+        batch.commit()
+        log(f"Firestore sync accepted ({len(live_absences)} absences, status={sync_status}).", "INFO")
+        return True, {"status": sync_status, "count": len(live_absences), "synced_at": synced_at}
+    except Exception as e:
+        log(f"Firestore write failed: {e}", "ERROR")
+        return False, {"error": str(e)}
 
 
 # ---------------------------------------------------------------------------
@@ -488,14 +530,16 @@ class SyncOrchestrator:
     def __init__(
         self,
         doc_url: str,
-        supabase_url: str,
-        sync_secret: str,
         chrome_state_file: str,
+        firebase_service_account_path: Optional[str] = None,
+        firebase_service_account_json: Optional[str] = None,
+        dry_run: bool = False,
     ):
         self.doc_url = doc_url
-        self.supabase_url = supabase_url
-        self.sync_secret = sync_secret
         self.chrome_state_file = chrome_state_file
+        self.firebase_service_account_path = firebase_service_account_path
+        self.firebase_service_account_json = firebase_service_account_json
+        self.dry_run = dry_run
         self.last_synced_hash: Optional[str] = None
 
     def execute_cycle(self, force: bool = False) -> bool:
@@ -512,21 +556,26 @@ class SyncOrchestrator:
 
         log(f"Parsed {len(absences)} absence(s) for {date_str} (Hash: {current_hash[:12]}...)")
 
+        if self.dry_run:
+            log("Dry-run mode enabled. Skipping Firestore write. Parsed payload:", "INFO")
+            print(json.dumps({"date": date_str, "raw_header": raw_header, "absences": absences}, indent=2), flush=True)
+            return True
+
         if not force and self.last_synced_hash == current_hash:
             log("No changes detected in absences snapshot since last cycle. Skipping push.", "INFO")
             return True
 
         if self.last_synced_hash is None:
-            log("Initial cycle or hash update. Pushing to Supabase...")
+            log("Initial cycle or hash update. Pushing to Firestore...")
         else:
             log(f"Absence changes detected! (Old: {self.last_synced_hash[:10]}..., New: {current_hash[:10]}...)")
 
-        success, _ = push_to_supabase(
-            self.supabase_url,
-            self.sync_secret,
-            date_str,
-            absences,
-            raw_header,
+        success, _ = push_to_firestore(
+            date_str=date_str,
+            absences=absences,
+            raw_header=raw_header,
+            service_account_path=self.firebase_service_account_path,
+            service_account_json=self.firebase_service_account_json,
         )
 
         if success:
@@ -558,26 +607,32 @@ def is_within_peak_window(utc_dt: datetime) -> bool:
 def run_continuous_monitor(
     orchestrator: SyncOrchestrator,
     interval_seconds: int = 60,
-    stop_at_utc_hour: int = 13,
-    stop_at_utc_minute: int = 30,
+    stop_at_utc_hour: Optional[int] = 13,
+    stop_at_utc_minute: Optional[int] = 30,
 ) -> None:
     """
-    Continuous polling loop for the morning rush window.
-    Runs every interval_seconds until target UTC time is reached.
+    Continuous polling loop. Runs every interval_seconds.
+    If stop_at_utc_hour/minute are None, runs indefinitely.
     """
+    end_label = (
+        f"{stop_at_utc_hour:02d}:{stop_at_utc_minute:02d} UTC"
+        if stop_at_utc_hour is not None and stop_at_utc_minute is not None
+        else "indefinite"
+    )
     log("=" * 80)
-    log(f"STARTING PEAK CONTINUOUS MONITOR (Interval: {interval_seconds}s, End: {stop_at_utc_hour:02d}:{stop_at_utc_minute:02d} UTC)")
+    log(f"STARTING CONTINUOUS MONITOR (Interval: {interval_seconds}s, End: {end_label})")
     log("=" * 80)
 
     while True:
-        now_utc = datetime.now(timezone.utc)
-        current_minutes = now_utc.hour * 60 + now_utc.minute
-        target_minutes = stop_at_utc_hour * 60 + stop_at_utc_minute
+        if stop_at_utc_hour is not None and stop_at_utc_minute is not None:
+            now_utc = datetime.now(timezone.utc)
+            current_minutes = now_utc.hour * 60 + now_utc.minute
+            target_minutes = stop_at_utc_hour * 60 + stop_at_utc_minute
 
-        if current_minutes >= target_minutes:
-            log(f"Current UTC time ({now_utc.strftime('%H:%M')}) has reached peak window end ({stop_at_utc_hour:02d}:{stop_at_utc_minute:02d}).")
-            log("Peak monitor completed cleanly. Exiting.")
-            break
+            if current_minutes >= target_minutes:
+                log(f"Current UTC time ({now_utc.strftime('%H:%M')}) has reached peak window end ({stop_at_utc_hour:02d}:{stop_at_utc_minute:02d}).")
+                log("Peak monitor completed cleanly. Exiting.")
+                break
 
         cycle_start = time.time()
         try:
@@ -588,43 +643,49 @@ def run_continuous_monitor(
         elapsed = time.time() - cycle_start
         sleep_duration = max(1.0, float(interval_seconds) - elapsed)
 
-        # Check if sleeping would overshoot window
-        seconds_until_end = (target_minutes - (datetime.now(timezone.utc).hour * 60 + datetime.now(timezone.utc).minute)) * 60
-        if seconds_until_end <= 0:
-            break
+        if stop_at_utc_hour is not None and stop_at_utc_minute is not None:
+            target_minutes = stop_at_utc_hour * 60 + stop_at_utc_minute
+            seconds_until_end = (target_minutes - (datetime.now(timezone.utc).hour * 60 + datetime.now(timezone.utc).minute)) * 60
+            if seconds_until_end <= 0:
+                break
+            sleep_duration = min(sleep_duration, max(1.0, float(seconds_until_end)))
 
-        actual_sleep = min(sleep_duration, max(1.0, float(seconds_until_end)))
-        time.sleep(actual_sleep)
+        time.sleep(sleep_duration)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="BCAway Absence Sync Monitor")
+    parser = argparse.ArgumentParser(description="BCAway Absence Sync Monitor (Firebase Firestore)")
     parser.add_argument("--once", action="store_true", help="Run a single scrape and sync cycle then exit.")
     parser.add_argument("--continuous", action="store_true", help="Force continuous monitoring loop.")
     parser.add_argument("--interval", type=int, default=60, help="Loop interval in seconds (default: 60).")
-    parser.add_argument("--force", action="store_true", help="Bypass hash check and force push to Supabase.")
+    parser.add_argument("--force", action="store_true", help="Bypass hash check and force push to Firestore.")
+    parser.add_argument("--dry-run", action="store_true", help="Scrape and print parsed absences without writing to Firestore.")
+    parser.add_argument("--no-stop", action="store_true", help="In continuous mode, run indefinitely instead of stopping at 13:30 UTC.")
     args = parser.parse_args()
 
     # Load and validate settings
     raw_doc_url = os.environ.get("GOOGLE_DOC_URL")
     doc_url = raw_doc_url.strip() if raw_doc_url and raw_doc_url.strip() else DEFAULT_DOC_URL
-    supabase_url = os.environ.get("SUPABASE_URL", "").strip()
-    sync_secret = os.environ.get("SYNC_SECRET", "").strip()
     chrome_state = os.environ.get("CHROME_STATE_PATH", CHROME_STATE_PATH)
+    fb_sa_json = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+    fb_sa_path = os.environ.get(
+        "FIREBASE_SERVICE_ACCOUNT_PATH",
+        os.path.join(SCRIPT_DIR, "firebase-service-account.json"),
+    ).strip()
 
-    if not supabase_url:
-        log("Missing required environment variable: SUPABASE_URL", "ERROR")
-        sys.exit(1)
-
-    if not sync_secret:
-        log("Missing required environment variable: SYNC_SECRET", "ERROR")
+    if not args.dry_run and not fb_sa_json and not os.path.exists(fb_sa_path):
+        log(
+            f"Missing Firebase credentials: set FIREBASE_SERVICE_ACCOUNT_JSON or place your service account JSON at '{fb_sa_path}'.",
+            "ERROR",
+        )
         sys.exit(1)
 
     orchestrator = SyncOrchestrator(
         doc_url=doc_url,
-        supabase_url=supabase_url,
-        sync_secret=sync_secret,
         chrome_state_file=chrome_state,
+        firebase_service_account_path=fb_sa_path,
+        firebase_service_account_json=fb_sa_json,
+        dry_run=args.dry_run,
     )
 
     now_utc = datetime.now(timezone.utc)
@@ -638,7 +699,12 @@ def main():
 
     if args.continuous:
         log("Running in explicit continuous mode (--continuous)...")
-        run_continuous_monitor(orchestrator, interval_seconds=args.interval)
+        run_continuous_monitor(
+            orchestrator,
+            interval_seconds=args.interval,
+            stop_at_utc_hour=None if args.no_stop else 13,
+            stop_at_utc_minute=None if args.no_stop else 30,
+        )
         sys.exit(0)
 
     # Auto-detection mode:
