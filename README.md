@@ -86,3 +86,22 @@ python sync/chrono_auth_capture.py
 ```
 
 Sign in with your `@bergen.org` account until the absences document loads, press **Enter**, and press **Y** to automatically upload `CHROME_STATE_JSON` to GitHub Secrets and trigger a test sync.
+
+---
+
+## Free 24/7 Cloud VM Setup (Google Cloud Always Free `e2-micro`)
+
+To keep `@bergen.org` Microsoft SSO cookies on **one static IP** with a persistent Chrome profile (instead of hopping GitHub Actions IPs):
+
+1. Open [Google Cloud Shell](https://shell.cloud.google.com/) and create an Always Free `e2-micro` VM (`us-central1-a`, 30 GB standard disk, Ubuntu 24.04):
+   ```bash
+   gcloud compute instances create chrono-sync-vm \
+     --project=teacherabsence-1 \
+     --zone=us-central1-a \
+     --machine-type=e2-micro \
+     --boot-disk-size=30GB \
+     --boot-disk-type=pd-standard \
+     --image-family=ubuntu-2404-lts-amd64 \
+     --image-project=ubuntu-os-cloud
+   ```
+2. SSH into the VM and run `sync/setup_vm.sh` to install Playwright, a 2 GB swapfile, and a `systemd` timer that syncs every **2 minutes** during school hours (Mon–Fri).

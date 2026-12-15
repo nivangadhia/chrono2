@@ -370,7 +370,9 @@ def scrape_document_html(doc_url: str, chrome_state_file: str) -> Optional[str]:
     """
     from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
-    if not os.path.exists(chrome_state_file):
+    user_data_dir = os.environ.get("CHROME_USER_DATA_DIR", "").strip()
+
+    if not user_data_dir and not os.path.exists(chrome_state_file):
         # Check if environment variable contains the JSON
         env_state = os.environ.get("CHROME_STATE_JSON")
         if env_state and env_state.strip():
@@ -379,36 +381,56 @@ def scrape_document_html(doc_url: str, chrome_state_file: str) -> Optional[str]:
                 f.write(env_state.strip())
         else:
             log(f"Session state file '{chrome_state_file}' not found and CHROME_STATE_JSON secret not set.", "ERROR")
-            log("Run capture_session.py locally to generate cookies and set the secret.", "ERROR")
+            log("Run sync/chrono_auth_capture.py locally to generate cookies and set the secret.", "ERROR")
             return None
 
+    ua = (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    )
+    launch_args = ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"]
+
     with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=True,
-            args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
-        )
-        try:
-            context = browser.new_context(
-                storage_state=chrome_state_file,
-                user_agent=(
-                    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                    "AppleWebKit/537.36 (KHTML, like Gecko) "
-                    "Chrome/124.0.0.0 Safari/537.36"
-                ),
+        browser = None
+        if user_data_dir:
+            os.makedirs(user_data_dir, exist_ok=True)
+            context = p.chromium.launch_persistent_context(
+                user_data_dir,
+                headless=True,
+                args=launch_args,
+                user_agent=ua,
             )
-            page = context.new_page()
+            # Seed cookies from chrome_state.json on first boot if provided
+            if os.path.exists(chrome_state_file) and not os.path.exists(os.path.join(user_data_dir, ".seeded")):
+                try:
+                    with open(chrome_state_file, "r", encoding="utf-8-sig") as f:
+                        st = json.load(f)
+                    if st.get("cookies"):
+                        context.add_cookies(st["cookies"])
+                    with open(os.path.join(user_data_dir, ".seeded"), "w") as sf:
+                        sf.write("1")
+                    log(f"Seeded persistent profile with {len(st.get('cookies', []))} cookies.", "INFO")
+                except Exception as se:
+                    log(f"Could not seed persistent profile: {se}", "WARN")
+        else:
+            browser = p.chromium.launch(headless=True, args=launch_args)
+            context = browser.new_context(storage_state=chrome_state_file, user_agent=ua)
+
+        try:
+            page = context.pages[0] if (user_data_dir and context.pages) else context.new_page()
 
             log(f"Navigating to document: {doc_url}")
             try:
-                page.goto(doc_url, timeout=15000, wait_until="domcontentloaded")
+                page.goto(doc_url, timeout=20000, wait_until="domcontentloaded")
             except PlaywrightTimeoutError as te:
                 log(f"Navigation timed out: {te}", "ERROR")
                 save_debug_artifacts(None, {"error": "navigation_timeout", "details": str(te)})
                 return None
 
-            # Small wait for dynamic rendering
+            # Small wait for dynamic rendering (or silent Microsoft SSO redirect!)
             try:
-                page.wait_for_selector("table", timeout=3000)
+                page.wait_for_selector("table", timeout=6000)
             except PlaywrightTimeoutError:
                 pass
 
@@ -417,7 +439,7 @@ def scrape_document_html(doc_url: str, chrome_state_file: str) -> Optional[str]:
             if is_auth_wall(html):
                 log("=" * 70, "ERROR")
                 log("Authentication wall detected! Google Workspace session has expired.", "ERROR")
-                log("Please re-run 'capture_session.py' and update CHROME_STATE_JSON in GitHub Secrets.", "ERROR")
+                log("Please re-run 'sync/chrono_auth_capture.py' and update session.", "ERROR")
                 log("=" * 70, "ERROR")
                 save_debug_artifacts(html, {"error": "auth_wall_detected", "url": doc_url})
                 return None
@@ -425,7 +447,9 @@ def scrape_document_html(doc_url: str, chrome_state_file: str) -> Optional[str]:
             return html
 
         finally:
-            browser.close()
+            context.close()
+            if browser is not None:
+                browser.close()
 
 
 # ---------------------------------------------------------------------------
