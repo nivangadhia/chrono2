@@ -2,8 +2,10 @@ name: BCA Chrono Absence Sync (Peak Continuous)
 
 on:
   schedule:
-    # Weekday morning peak: 12:30 UTC (7:30 AM EST / 8:30 AM EDT), runs 45 min at 2-min intervals
-    - cron: '30 12 * * 1-5'
+    # Weekday morning peak: 12:17 UTC (7:17 AM EST) and 13:07 UTC (8:07 AM EST), each runs 45 min at 2-min intervals
+    # Offset from :00/:30 to avoid GitHub Actions cron drops/delays
+    - cron: '17 12 * * 1-5'
+    - cron: '7 13 * * 1-5'
 
   workflow_dispatch:
     inputs:
