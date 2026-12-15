@@ -41,7 +41,7 @@
     if (!prevText || !nextText || prevText === nextText) return;
     if (!/\d/.test(nextText) || nextText.length > 24) return;
     // Skip if element already contains complex children other than our roll spans
-    if (el.children.length > 0 && !el.querySelector('.chrono-digit-wrap')) return;
+    if (el.children.length > 0 && !el.querySelector('.chrono-digit-slot, .chrono-digit-wrap')) return;
 
     const prevChars = Array.from(prevText);
     const nextChars = Array.from(nextText);
@@ -61,10 +61,20 @@
       const prevCh = prevChars[idx + offset];
       if (/\d/.test(ch) && ch !== prevCh) {
         changedAny = true;
-        const wrap = document.createElement('span');
-        wrap.className = `chrono-digit-wrap ${dirClass}`;
-        wrap.textContent = ch;
-        frag.appendChild(wrap);
+        const slot = document.createElement('span');
+        slot.className = `chrono-digit-slot ${dirClass}`;
+        if (prevCh && /\d/.test(prevCh)) {
+          const outSpan = document.createElement('span');
+          outSpan.className = 'chrono-digit-out';
+          outSpan.setAttribute('aria-hidden', 'true');
+          outSpan.textContent = prevCh;
+          slot.appendChild(outSpan);
+        }
+        const inSpan = document.createElement('span');
+        inSpan.className = 'chrono-digit-in';
+        inSpan.textContent = ch;
+        slot.appendChild(inSpan);
+        frag.appendChild(slot);
       } else {
         frag.appendChild(document.createTextNode(ch));
       }
@@ -74,12 +84,13 @@
       el.dataset.chronoRolling = '1';
       el.innerHTML = '';
       el.appendChild(frag);
-      setTimeout(() => {
+      clearTimeout(el._chronoRollTimer);
+      el._chronoRollTimer = setTimeout(() => {
         if (el.dataset.chronoRolling === '1') {
           el.textContent = nextText;
           delete el.dataset.chronoRolling;
         }
-      }, 360);
+      }, 300);
     }
   }
 

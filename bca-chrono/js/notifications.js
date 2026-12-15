@@ -143,19 +143,30 @@
 
     if (opts.desktop !== false && prefs.desktop && permission() === 'granted') {
       try {
-        const note = new Notification(entry.title, {
-          body: entry.body,
-          tag: entry.id,
-          icon: 'icons/icon-192.png',
-          badge: 'icons/icon-192.png',
-          silent: category === 'bus' || category === 'calendar',
-          data: { route: entry.route }
-        });
-        note.onclick = () => {
-          window.focus();
-          if (entry.route && window.location.hash !== `#/${entry.route}`) window.location.hash = `#/${entry.route}`;
-          note.close();
-        };
+        const sentKey = 'bca_chrono_desktop_sent_v1';
+        const nowTs = Date.now();
+        let skipDup = false;
+        try {
+          const prev = JSON.parse(localStorage.getItem(sentKey) || 'null');
+          if (prev && prev.id === entry.id && (nowTs - prev.at) < 30000) skipDup = true;
+          else localStorage.setItem(sentKey, JSON.stringify({ id: entry.id, at: nowTs }));
+        } catch (_) {}
+        if (!skipDup) {
+          const note = new Notification(entry.title, {
+            body: entry.body,
+            tag: entry.id,
+            renotify: false,
+            icon: 'icons/icon-192.png',
+            badge: 'icons/icon-192.png',
+            silent: category === 'bus' || category === 'calendar',
+            data: { route: entry.route }
+          });
+          note.onclick = () => {
+            window.focus();
+            if (entry.route && window.location.hash !== `#/${entry.route}`) window.location.hash = `#/${entry.route}`;
+            note.close();
+          };
+        }
       } catch (error) {
         console.warn('Desktop notification failed', error);
       }

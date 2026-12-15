@@ -1675,23 +1675,22 @@ function checkClassEndingAlert(model, previous) {
 
   // Two-minute warning: fires once per period, while the class is still running.
   if (model.phase === 'class' && model.period && model.currentClasses.length &&
-      model.countdownSeconds > 0 && model.countdownSeconds <= ALERT_WINDOW_SECONDS) {
+    model.countdownSeconds > 0 && model.countdownSeconds <= ALERT_WINDOW_SECONDS) {
     const key = `${model.dateKey}:${model.period}:soon`;
     if (!state.alertedPeriods.has(key)) {
       state.alertedPeriods.add(key);
       if (state.alerts.sound) playChime('warning');
-      if (state.alerts.desktop) {
-        notifyDesktop(`BCA Chrono / ${periodLabel(model.period)}`, `${periodLabel(model.period)} ends in about 2 minutes.`);
-      }
       if (window.BCA_NOTIFY) {
         window.BCA_NOTIFY.push({
           id: `bell:${key}`,
           category: 'bell',
-          title: `${periodLabel(model.period)} ends in 2 minutes`,
-          body: 'Two-minute warning before the bell.',
+          title: `BCA Chrono / ${periodLabel(model.period)}`,
+          body: `${periodLabel(model.period)} ends in about 2 minutes.`,
           route: 'today',
           at: Date.now()
-        });
+        }, { desktop: !!state.alerts.desktop });
+      } else if (state.alerts.desktop) {
+        notifyDesktop(`BCA Chrono / ${periodLabel(model.period)}`, `${periodLabel(model.period)} ends in about 2 minutes.`);
       }
       showToast(`${periodLabel(model.period)} ends in 2 minutes.`, 'info');
     }
@@ -1705,18 +1704,17 @@ function checkClassEndingAlert(model, previous) {
   state.alertedPeriods.add(endKey);
 
   if (state.alerts.sound) playChime('end');
-  if (state.alerts.desktop) {
-    notifyDesktop(`BCA Chrono / ${periodLabel(endedPeriod)}`, `${periodLabel(endedPeriod)} has ended.`);
-  }
   if (window.BCA_NOTIFY) {
     window.BCA_NOTIFY.push({
       id: `bell:${endKey}`,
       category: 'bell',
-      title: `${periodLabel(endedPeriod)} ended`,
-      body: 'The period bell just rang.',
+      title: `BCA Chrono / ${periodLabel(endedPeriod)}`,
+      body: `${periodLabel(endedPeriod)} has ended.`,
       route: 'today',
       at: Date.now()
-    });
+    }, { desktop: !!state.alerts.desktop });
+  } else if (state.alerts.desktop) {
+    notifyDesktop(`BCA Chrono / ${periodLabel(endedPeriod)}`, `${periodLabel(endedPeriod)} has ended.`);
   }
   showToast(`${periodLabel(endedPeriod)} ended.`, 'info');
 }
@@ -1733,7 +1731,7 @@ function ensureAudioContext() {
   const AudioCtor = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtor) return null;
   if (!audioContext) audioContext = new AudioCtor();
-  if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+  if (audioContext.state === 'suspended') audioContext.resume().catch(() => { });
   return audioContext;
 }
 
@@ -1744,21 +1742,26 @@ function playChime(kind) {
   // The warning rises; the end-of-period bell falls, so the two are easy to tell apart.
   const notes = kind === 'end'
     ? [
-        { frequency: 1174.66, offset: 0, length: 0.4 },
-        { frequency: 880, offset: 0.18, length: 0.45 },
-        { frequency: 659.25, offset: 0.36, length: 0.55 }
-      ]
+      { frequency: 1174.66, offset: 0, length: 0.4 },
+      { frequency: 880, offset: 0.18, length: 0.45 },
+      { frequency: 659.25, offset: 0.36, length: 0.55 }
+    ]
     : [
-        { frequency: 880, offset: 0, length: 0.42 },
-        { frequency: 1174.66, offset: 0.16, length: 0.5 }
-      ];
+      { frequency: 880, offset: 0, length: 0.42 },
+      { frequency: 1174.66, offset: 0.16, length: 0.5 }
+    ];
   notes.forEach(note => {
     const oscillator = context.createOscillator();
     const gain = context.createGain();
     oscillator.type = 'sine';
     oscillator.frequency.setValueAtTime(note.frequency, start + note.offset);
+    let volScale = 0.7;
+    try {
+      const savedVol = Number(localStorage.getItem('bca_chrono_chime_vol_v1'));
+      if (Number.isFinite(savedVol)) volScale = Math.max(0, Math.min(1, savedVol / 100));
+    } catch (_) { }
     gain.gain.setValueAtTime(0.0001, start + note.offset);
-    gain.gain.exponentialRampToValueAtTime(0.12, start + note.offset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.16 * volScale), start + note.offset + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + note.offset + note.length);
     oscillator.connect(gain);
     gain.connect(context.destination);
@@ -1769,16 +1772,28 @@ function playChime(kind) {
 
 function notifyDesktop(title, body) {
   if (!('Notification' in window)) return;
+  const dedupeKey = `${title}::${body}`;
+  const tag = `bca-chrono-${hashString(dedupeKey)}`;
+  try {
+    const now = Date.now();
+    const raw = localStorage.getItem('bca_chrono_last_notif_v1');
+    if (raw) {
+      const prev = JSON.parse(raw);
+      if (prev && prev.key === dedupeKey && (now - prev.at) < 20000) return;
+    }
+    localStorage.setItem('bca_chrono_last_notif_v1', JSON.stringify({ key: dedupeKey, at: now }));
+  } catch (_) { }
+  const opts = { body, tag, renotify: false, silent: false };
   if (Notification.permission === 'granted') {
-    try { new Notification(title, { body, silent: false }); } catch (error) { console.warn(error); }
+    try { new Notification(title, opts); } catch (error) { console.warn(error); }
     return;
   }
   if (Notification.permission === 'default') {
     Notification.requestPermission().then(permission => {
       if (permission === 'granted') {
-        try { new Notification(title, { body, silent: false }); } catch (error) { console.warn(error); }
+        try { new Notification(title, opts); } catch (error) { console.warn(error); }
       }
-    }).catch(() => {});
+    }).catch(() => { });
   }
 }
 
@@ -1817,6 +1832,7 @@ function setCourseColor(title, hex) {
   if (state.route === 'today' || state.route === 'week') renderCurrentView();
   syncSwatchGroups(title, clean);
   syncColorDots();
+  if (typeof window.BCA_SYNC_THEME_UI === 'function') window.BCA_SYNC_THEME_UI();
 }
 
 function updatePendingColor(hex) {
@@ -1904,6 +1920,7 @@ function renderCurrentView() {
   else if (state.route === 'import') view.innerHTML = renderImport();
   else if (state.route === 'ai') view.innerHTML = renderAi();
   syncColorDots();
+  if (typeof window.BCA_SYNC_THEME_UI === 'function') window.BCA_SYNC_THEME_UI();
 }
 
 function renderChrome() {
@@ -2091,8 +2108,8 @@ function renderHomeBusesCard() {
     body = `
       <div class="home-bus-list">
         ${starredBuses.map(item => {
-          const arrived = !!item.position;
-          return `
+      const arrived = !!item.position;
+      return `
             <div class="home-bus-row${arrived ? ' is-arrived' : ''}">
               <div>
                 <div class="home-bus-name">${escapeHtml(item.name)}</div>
@@ -2101,7 +2118,7 @@ function renderHomeBusesCard() {
               <span class="home-bus-pos${arrived ? ' is-arrived' : ''}">${arrived ? escapeHtml(item.position) : '—'}</span>
             </div>
           `;
-        }).join('')}
+    }).join('')}
       </div>
     `;
   } else {
@@ -2164,24 +2181,24 @@ function renderFluidTodayRail(affecting, model) {
     ].join('');
   }
 
-function isAfterLunch(now) {
-  const mins = now.getHours() * 60 + now.getMinutes();
-  const dayName = APP_DAYS[now.getDay() - 1] || state.today;
-  const bell = getBellForDate(getDateKey(now));
-  let lunchEnd = bell && bell['5'] ? bell['5'][1] : 12 * 60 + 34;
+  function isAfterLunch(now) {
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const dayName = APP_DAYS[now.getDay() - 1] || state.today;
+    const bell = getBellForDate(getDateKey(now));
+    let lunchEnd = bell && bell['5'] ? bell['5'][1] : 12 * 60 + 34;
 
-  if (dayName && state.schedule) {
-    let foundLunchEnd = 0;
-    APP_PERIODS.forEach(period => {
-      const classes = (state.schedule[period] && state.schedule[period][dayName]) || [];
-      if (classes.some(cls => /\blunch\b/i.test(cls.title || '')) && bell && bell[period]) {
-        foundLunchEnd = Math.max(foundLunchEnd, bell[period][1]);
-      }
-    });
-    if (foundLunchEnd > 0) lunchEnd = foundLunchEnd;
+    if (dayName && state.schedule) {
+      let foundLunchEnd = 0;
+      APP_PERIODS.forEach(period => {
+        const classes = (state.schedule[period] && state.schedule[period][dayName]) || [];
+        if (classes.some(cls => /\blunch\b/i.test(cls.title || '')) && bell && bell[period]) {
+          foundLunchEnd = Math.max(foundLunchEnd, bell[period][1]);
+        }
+      });
+      if (foundLunchEnd > 0) lunchEnd = foundLunchEnd;
+    }
+    return mins >= lunchEnd;
   }
-  return mins >= lunchEnd;
-}
 
   // Regular school day (8:58 AM - 4:00 PM)
   const showLunch = !isAfterLunch(state.now);
@@ -2207,7 +2224,7 @@ function renderToday() {
   const headSide = `
     <span class="badge${noSchool ? ' badge-warning' : halfDay ? ' badge-accent' : ''}">${icon(noSchool ? 'calendar' : 'bell')} ${noSchool ? 'No school' : halfDay ? 'Half day / ends ' + formatTime(model.bell['9'][1]) : bellModeLabel() + ' / 10 periods'}</span>
     ${noSchedule
-      ? `<button class="btn btn-primary btn-sm" type="button" data-action="go-import">${icon('import')} Import schedule</button>`
+      ? `<button class="btn btn-outline btn-sm" type="button" data-action="go-import">${icon('import')} Import schedule</button>`
       : ''}
   `;
 
@@ -2473,12 +2490,12 @@ function renderTimeline(model, day, preview, affecting) {
           <span class="empty-icon">${icon('calendar', 'icon icon-lg')}</span>
           <div class="empty-title">${hasAnyClasses() ? 'No classes on this day' : 'The timetable is empty'}</div>
           <p class="empty-copy">${hasAnyClasses()
-            ? `Add a class to ${day} or switch to the week view to build the full timetable.`
-            : 'Paste a PowerSchool export and the importer will map every period, room, and teacher.'}</p>
+        ? `Add a class to ${day} or switch to the week view to build the full timetable.`
+        : 'Paste a PowerSchool export and the importer will map every period, room, and teacher.'}</p>
           <div class="empty-actions">
             ${hasAnyClasses()
-              ? `<button class="btn btn-primary btn-sm" type="button" data-action="add-class" data-day="${day}" data-period="1">${icon('plus')} Add a class</button>`
-              : `<button class="btn btn-primary btn-sm" type="button" data-action="go-import">${icon('import')} Import schedule</button>`}
+        ? `<button class="btn btn-primary btn-sm" type="button" data-action="add-class" data-day="${day}" data-period="1">${icon('plus')} Add a class</button>`
+        : `<button class="btn btn-primary btn-sm" type="button" data-action="go-import">${icon('import')} Import schedule</button>`}
             <button class="btn btn-ghost btn-sm" type="button" data-action="go-week">${icon('grid')} Open week</button>
           </div>
         </div>
@@ -2947,15 +2964,15 @@ function renderWeek() {
   const mobileDayPeriods = activeMobileImpact.noSchool
     ? `<div class="empty-state"><div class="empty-title">No school</div><p class="empty-copy">Schedule hidden for ${activeMobileDay}.</p></div>`
     : APP_PERIODS.map(period => {
-        const classes = (state.schedule[period] && state.schedule[period][activeMobileDay]) || [];
-        const [pStart, pEnd] = activeMobileBell[period];
-        const inSession = activeMobileIsToday && nowMinutes >= pStart && nowMinutes < pEnd;
-        const cellAbsences = activeMobileIsToday ? affecting : [];
-        const cards = classes.length
-          ? classes.map((cls, classIndex) => {
-              const absent = cellAbsences.some(absence => absenceAffectsClass(absence, cls, period, activeMobileDay));
-              const meta = [cls.room, cls.teacher].filter(Boolean).join(' · ');
-              return `
+      const classes = (state.schedule[period] && state.schedule[period][activeMobileDay]) || [];
+      const [pStart, pEnd] = activeMobileBell[period];
+      const inSession = activeMobileIsToday && nowMinutes >= pStart && nowMinutes < pEnd;
+      const cellAbsences = activeMobileIsToday ? affecting : [];
+      const cards = classes.length
+        ? classes.map((cls, classIndex) => {
+          const absent = cellAbsences.some(absence => absenceAffectsClass(absence, cls, period, activeMobileDay));
+          const meta = [cls.room, cls.teacher].filter(Boolean).join(' · ');
+          return `
                 <button class="week-mobile-card${absent ? ' is-absent' : ''}${inSession ? ' is-in-session' : ''}" type="button"
                   style="--course-color:${escapeAttr(getCourseColor(cls.title))}"
                   data-action="edit-class" data-day="${activeMobileDay}" data-period="${period}" data-index="${classIndex}">
@@ -2967,10 +2984,10 @@ function renderWeek() {
                   <div class="week-mobile-card-meta">${escapeHtml(meta || 'Tap to edit')}</div>
                 </button>
               `;
-            }).join('')
-          : `<button class="week-mobile-open" type="button" data-action="add-class" data-day="${activeMobileDay}" data-period="${period}">Open · Tap to add</button>`;
+        }).join('')
+        : `<button class="week-mobile-open" type="button" data-action="add-class" data-day="${activeMobileDay}" data-period="${period}">Open · Tap to add</button>`;
 
-        return `
+      return `
           <div class="week-mobile-row${inSession ? ' is-in-session' : ''}">
             <div class="week-mobile-time">
               <strong>${period === 'HR' ? 'HR' : `P${period}`}</strong>
@@ -2979,7 +2996,7 @@ function renderWeek() {
             <div class="week-mobile-slot">${cards}</div>
           </div>
         `;
-      }).join('');
+    }).join('');
 
   return `
     <div class="page-head">
@@ -3184,7 +3201,7 @@ function renderPlannerRail() {
           <span class="section-sub">${upcoming.length}</span>
         </div>
         ${upcoming.length
-          ? upcoming.map(item => `
+      ? upcoming.map(item => `
             <button class="rail-planner-row" type="button" data-action="edit-planner" data-id="${escapeAttr(item.id)}">
               <span class="rail-planner-date">${escapeHtml(formatPlannerDate(item.date))}</span>
               <span class="rail-planner-copy">
@@ -3193,7 +3210,7 @@ function renderPlannerRail() {
               </span>
             </button>
           `).join('')
-          : `<div class="empty-inline">Nothing open ahead. Add homework, an assignment, or a date to get started.</div>`}
+      : `<div class="empty-inline">Nothing open ahead. Add homework, an assignment, or a date to get started.</div>`}
       </section>
 
       <section class="rail-card" aria-label="Upcoming schedule changes">
@@ -3202,7 +3219,7 @@ function renderPlannerRail() {
           <span class="section-sub">${overrides.length}</span>
         </div>
         ${overrides.length
-          ? overrides.map(item => `
+      ? overrides.map(item => `
             <button class="rail-planner-row is-impact" type="button" data-action="edit-planner" data-id="${escapeAttr(item.id)}">
               <span class="rail-planner-date">${escapeHtml(formatPlannerDate(item.date))}</span>
               <span class="rail-planner-copy">
@@ -3211,7 +3228,7 @@ function renderPlannerRail() {
               </span>
             </button>
           `).join('')
-          : `<div class="empty-inline">No schedule changes are ahead.</div>`}
+      : `<div class="empty-inline">No schedule changes are ahead.</div>`}
       </section>
     </aside>
   `;
@@ -3245,8 +3262,8 @@ function renderPlanner() {
         <span class="empty-icon">${icon('planner', 'icon icon-lg')}</span>
         <div class="empty-title">${state.planner.length ? 'No items match these filters.' : 'The planner is clear.'}</div>
         <p class="empty-copy">${state.planner.length
-          ? 'Try another type or show completed items.'
-          : 'Add homework, assignments, exams, events, or important dates. They will show in Week and Month, never on the printed timetable.'}</p>
+      ? 'Try another type or show completed items.'
+      : 'Add homework, assignments, exams, events, or important dates. They will show in Week and Month, never on the printed timetable.'}</p>
         <div class="empty-actions">
           <button class="btn btn-primary btn-sm" type="button" data-action="add-planner" data-date="${escapeAttr(todayKey)}">${icon('plus')} Add an item</button>
           <button class="btn btn-outline btn-sm" type="button" data-action="open-planner-import">${icon('import')} Import dates</button>
@@ -3301,7 +3318,7 @@ function renderPlanner() {
     </div>
 
     <div class="planner-toolbar">
-      <div class="planner-filters-mobile" aria-label="Mobile planner filters">
+      <div class="planner-filters-bar" aria-label="Planner filters">
         <select class="input planner-select" data-mobile-planner-filter="kind" aria-label="Filter by type">
           ${kindFilters.map(kind => `<option value="${kind.id}"${state.plannerFilter.kind === kind.id ? ' selected' : ''}>${kind.label}</option>`).join('')}
         </select>
@@ -3313,25 +3330,6 @@ function renderPlanner() {
           <option value=""${state.plannerFilter.month === '' ? ' selected' : ''}>All months</option>
           ${getMonthsWithItems().map(month => `<option value="${escapeAttr(month)}"${state.plannerFilter.month === month ? ' selected' : ''}>${escapeHtml(month)}</option>`).join('')}
         </select>
-      </div>
-      <div class="planner-chips-desktop">
-        <div class="chip-row" role="group" aria-label="Planner item type">
-          ${kindFilters.map(kind => `
-            <button class="filter-chip${state.plannerFilter.kind === kind.id ? ' is-active' : ''}" type="button" data-action="filter-planner" data-kind="${kind.id}" aria-pressed="${state.plannerFilter.kind === kind.id}">${kind.label}</button>
-          `).join('')}
-        </div>
-        <div class="chip-row" role="group" aria-label="Planner course">
-          ${getCourses().map(course => `
-            <button class="filter-chip${state.plannerFilter.course === course.title ? ' is-active' : ''}" type="button" data-action="filter-planner-course" data-course="${escapeAttr(course.title)}" aria-pressed="${state.plannerFilter.course === course.title}">${escapeHtml(course.title)}</button>
-          `).join('')}
-          <button class="filter-chip${state.plannerFilter.course === '' ? ' is-active' : ''}" type="button" data-action="filter-planner-course" data-course="" aria-pressed="${state.plannerFilter.course === ''}">All courses</button>
-        </div>
-        <div class="chip-row" role="group" aria-label="Planner month">
-          <button class="filter-chip${state.plannerFilter.month === '' ? ' is-active' : ''}" type="button" data-action="filter-planner-month" data-month="" aria-pressed="${state.plannerFilter.month === ''}">All months</button>
-          ${getMonthsWithItems().map(month => `
-            <button class="filter-chip${state.plannerFilter.month === month ? ' is-active' : ''}" type="button" data-action="filter-planner-month" data-month="${escapeAttr(month)}" aria-pressed="${state.plannerFilter.month === month}">${escapeHtml(month)}</button>
-          `).join('')}
-        </div>
       </div>
       <div class="planner-search-row">
         <div class="search-field">
@@ -3520,7 +3518,7 @@ function renderMonth() {
         `).join('')}
         ${selCals.map(ev => `<div class="ios-cal-agenda-item is-calendar"><span>${escapeHtml(ev.summary)}</span><small>Calendar</small></div>`).join('')}
         ${!selItems.length && !selCals.length && !selImpact.noSchool && !selImpact.halfDay
-          ? `<div class="ios-cal-agenda-empty">No events on this day.</div>` : ''}
+      ? `<div class="ios-cal-agenda-empty">No events on this day.</div>` : ''}
       </div>
     </div>
 
@@ -4230,15 +4228,25 @@ function renderAiWorkspace() {
                         ? renderAiYoutubePlaylistPanel()
                         : renderAiTutorPanel();
 
+  const studyTabs = AI_TABS.filter(item => ['tutor', 'math', 'concepts', 'flashcards', 'study-guide', 'practice'].includes(item.id));
+  const toolTabs = AI_TABS.filter(item => !['tutor', 'math', 'concepts', 'flashcards', 'study-guide', 'practice'].includes(item.id));
+  const renderTabBtns = list => list.map(item => `
+    <button class="ai-tab${tab === item.id ? ' is-active' : ''}" type="button" role="tab" aria-selected="${tab === item.id}" data-action="ai-tab" data-tab="${item.id}" ${!connected ? 'disabled' : ''}>
+      ${icon(item.icon)}
+      <span>${item.label}</span>
+    </button>
+  `).join('');
+
   return `
     <section class="ai-workspace">
       <div class="ai-tabs" role="tablist" aria-label="AI tools">
-        ${AI_TABS.map(item => `
-          <button class="ai-tab${tab === item.id ? ' is-active' : ''}" type="button" role="tab" aria-selected="${tab === item.id}" data-action="ai-tab" data-tab="${item.id}" ${!connected ? 'disabled' : ''}>
-            ${icon(item.icon)}
-            <span>${item.label}</span>
-          </button>
-        `).join('')}
+        <div class="ai-tab-group" role="group" aria-label="Study and solving">
+          ${renderTabBtns(studyTabs)}
+        </div>
+        <span class="ai-tabs-sep" aria-hidden="true"></span>
+        <div class="ai-tab-group" role="group" aria-label="Writing and planning">
+          ${renderTabBtns(toolTabs)}
+        </div>
       </div>
       <div class="ai-panel" role="tabpanel" aria-label="${escapeAttr(AI_TABS.find(item => item.id === tab).label)}">
         ${panel}
@@ -4270,23 +4278,23 @@ function renderAiTutorPanel() {
   const messages = state.ai.chat;
   return `
     ${renderAiToolHead(
-      'Socratic mode',
-      'Chrono Tutor',
-      'Ask about a concept, a problem, an essay, or a study plan. The tutor answers with questions and hints, never the finished answer.',
-      `<button class="btn btn-ghost btn-sm" type="button" data-action="clear-tutor" ${messages.length ? '' : 'disabled'}>${icon('refresh')} Clear chat</button>`
-    )}
+    'Socratic mode',
+    'Chrono Tutor',
+    'Ask about a concept, a problem, an essay, or a study plan. The tutor answers with questions and hints, never the finished answer.',
+    `<button class="btn btn-ghost btn-sm" type="button" data-action="clear-tutor" ${messages.length ? '' : 'disabled'}>${icon('refresh')} Clear chat</button>`
+  )}
     <div class="ai-chat-log" id="ai-chat-log" aria-live="polite">
       ${messages.length
-        ? messages.map(renderAiMessage).join('')
-        : `<div class="ai-chat-empty">
+      ? messages.map(renderAiMessage).join('')
+      : `<div class="ai-chat-empty">
             <span class="ai-chat-empty-icon">${icon('spark')}</span>
             <h3>Ask for a hint, not the answer.</h3>
             <p>Start with what you know, where you are stuck, and what you have tried. The tutor will ask one question at a time and move you forward.</p>
             ${renderAiSuggestions('tutor', [
-              'I am stuck on a geometry proof and do not know the first step.',
-              'Help me study for a DBQ without writing it for me.',
-              'Explain photosynthesis by asking me questions.'
-            ])}
+        'I am stuck on a geometry proof and do not know the first step.',
+        'Help me study for a DBQ without writing it for me.',
+        'Explain photosynthesis by asking me questions.'
+      ])}
           </div>`}
       ${state.ai.chatBusy ? `<div class="ai-typing"><span></span><span></span><span></span><span class="ai-typing-label">Thinking of a guiding question</span></div>` : ''}
     </div>
@@ -4304,23 +4312,23 @@ function renderAiMathPanel() {
   const messages = state.ai.math;
   return `
     ${renderAiToolHead(
-      'Step-by-step mode',
-      'Chrono Math',
-      'Type a problem or attach a screenshot. The solver transcribes the problem, shows every step, and checks the final answer.',
-      `<button class="btn btn-ghost btn-sm" type="button" data-action="clear-math" ${messages.length || state.ai.mathImage ? '' : 'disabled'}>${icon('refresh')} Clear</button>`
-    )}
+    'Step-by-step mode',
+    'Chrono Math',
+    'Type a problem or attach a screenshot. The solver transcribes the problem, shows every step, and checks the final answer.',
+    `<button class="btn btn-ghost btn-sm" type="button" data-action="clear-math" ${messages.length || state.ai.mathImage ? '' : 'disabled'}>${icon('refresh')} Clear</button>`
+  )}
     <div class="ai-chat-log" id="ai-math-log" aria-live="polite">
       ${messages.length
-        ? messages.map(renderAiMessage).join('')
-        : `<div class="ai-chat-empty">
+      ? messages.map(renderAiMessage).join('')
+      : `<div class="ai-chat-empty">
             <span class="ai-chat-empty-icon">${icon('calc')}</span>
             <h3>Bring the problem, keep the steps.</h3>
             <p>Paste an equation, a word problem, or a screenshot from a worksheet. Attach an image when the problem is handwritten or has a diagram.</p>
             ${renderAiSuggestions('math', [
-              'Solve step by step: 3x^2 - 12x + 9 = 0',
-              'A block slides down a 30 degree incline with friction. Find its acceleration.',
-              'Find the derivative of f(x) = x^3 ln(x).'
-            ])}
+        'Solve step by step: 3x^2 - 12x + 9 = 0',
+        'A block slides down a 30 degree incline with friction. Find its acceleration.',
+        'Find the derivative of f(x) = x^3 ln(x).'
+      ])}
           </div>`}
       ${state.ai.mathBusy ? `<div class="ai-typing"><span></span><span></span><span></span><span class="ai-typing-label">Working through the steps</span></div>` : ''}
     </div>
@@ -4358,11 +4366,11 @@ function renderAiPlannerPanel() {
   const openItems = state.planner.filter(item => !item.done).length;
   return `
     ${renderAiToolHead(
-      'Priority mode',
-      'Planner AI',
-      'The planner reads your open work, ranks it by urgency and effort, then fits study blocks into the windows you give it.',
-      `<span class="badge">${openItems} open ${openItems === 1 ? 'item' : 'items'}</span>`
-    )}
+    'Priority mode',
+    'Planner AI',
+    'The planner reads your open work, ranks it by urgency and effort, then fits study blocks into the windows you give it.',
+    `<span class="badge">${openItems} open ${openItems === 1 ? 'item' : 'items'}</span>`
+  )}
     <div class="ai-form-grid">
       <div class="field">
         <label for="ai-plan-time">When are you free?</label>
@@ -4459,11 +4467,11 @@ function renderAiPracticePanel() {
   const practice = state.ai.practice;
   return `
     ${renderAiToolHead(
-      'Retrieval mode',
-      'Practice test',
-      'Paste notes, a study guide, or a chapter summary. The generator turns it into a multiple-choice test and explains every answer.',
-      `<span class="badge">${practice.quiz ? `${practice.quiz.questions.length} questions` : 'No test yet'}</span>`
-    )}
+    'Retrieval mode',
+    'Practice test',
+    'Paste notes, a study guide, or a chapter summary. The generator turns it into a multiple-choice test and explains every answer.',
+    `<span class="badge">${practice.quiz ? `${practice.quiz.questions.length} questions` : 'No test yet'}</span>`
+  )}
     <div class="ai-form-grid">
       <div class="field ai-practice-source-field">
         <label for="ai-practice-source">Material to test</label>
@@ -4514,10 +4522,10 @@ function renderAiQuiz() {
         ${graded ? `<span class="badge ${correct === questions.length ? 'badge-success' : 'badge-accent'}">${correct} / ${questions.length} correct</span>` : `<span class="badge">Ungraded</span>`}
       </div>
       ${questions.map((question, index) => {
-        const selected = answers[question.id];
-        const isCorrect = graded && selected === question.answerIndex;
-        const isWrong = graded && selected !== undefined && selected !== question.answerIndex;
-        return `
+    const selected = answers[question.id];
+    const isCorrect = graded && selected === question.answerIndex;
+    const isWrong = graded && selected !== undefined && selected !== question.answerIndex;
+    return `
           <article class="ai-question${graded ? (isCorrect ? ' is-correct' : ' is-wrong') : ''}">
             <div class="ai-question-head">
               <span class="ai-question-index">${String(index + 1).padStart(2, '0')}</span>
@@ -4525,27 +4533,27 @@ function renderAiQuiz() {
             </div>
             <div class="ai-options">
               ${question.options.map((option, optionIndex) => {
-                const optionSelected = selected === optionIndex;
-                const optionCorrect = graded && optionIndex === question.answerIndex;
-                const optionWrong = graded && optionSelected && optionIndex !== question.answerIndex;
-                return `
+      const optionSelected = selected === optionIndex;
+      const optionCorrect = graded && optionIndex === question.answerIndex;
+      const optionWrong = graded && optionSelected && optionIndex !== question.answerIndex;
+      return `
                   <label class="ai-option${optionSelected ? ' is-selected' : ''}${optionCorrect ? ' is-correct' : ''}${optionWrong ? ' is-wrong' : ''}">
                     <input type="radio" name="ai-quiz-${question.id}" value="${optionIndex}" data-quiz-option data-question-id="${question.id}" ${optionSelected ? 'checked' : ''} ${graded ? 'disabled' : ''}>
                     <span class="ai-option-letter">${letters[optionIndex] || optionIndex + 1}</span>
                     <span>${escapeHtml(option)}</span>
                   </label>
                 `;
-              }).join('')}
+    }).join('')}
             </div>
             ${graded ? `<div class="ai-explanation"><strong>${isCorrect ? 'Correct' : `Answer: ${letters[question.answerIndex] || question.answerIndex + 1}`}</strong> ${escapeHtml(question.explanation || '')}</div>` : ''}
           </article>
         `;
-      }).join('')}
+  }).join('')}
       <div class="ai-quiz-actions">
         ${graded
-          ? `<button class="btn btn-primary btn-sm" type="button" data-action="reset-practice">${icon('refresh')} Retake</button>
+      ? `<button class="btn btn-primary btn-sm" type="button" data-action="reset-practice">${icon('refresh')} Retake</button>
              <button class="btn btn-outline btn-sm" type="button" data-action="new-practice">${icon('spark')} New test</button>`
-          : `<button class="btn btn-primary btn-sm" type="button" data-action="grade-practice">${icon('check')} Check answers</button>`}
+      : `<button class="btn btn-primary btn-sm" type="button" data-action="grade-practice">${icon('check')} Check answers</button>`}
       </div>
     </div>
   `;
@@ -4559,11 +4567,11 @@ function renderAiImportPanel() {
   const imp = state.ai.aiImport;
   return `
     ${renderAiToolHead(
-      'Universal import',
-      'AI Import',
-      'Paste any school text or attach screenshots. AI converts everything into dated planner items: homework, assignments, exams, events, holidays, and schedule changes. Nothing is imported until you review the preview.',
-      `<span class="badge">${imp.items.length} item${imp.items.length === 1 ? '' : 's'} converted</span>`
-    )}
+    'Universal import',
+    'AI Import',
+    'Paste any school text or attach screenshots. AI converts everything into dated planner items: homework, assignments, exams, events, holidays, and schedule changes. Nothing is imported until you review the preview.',
+    `<span class="badge">${imp.items.length} item${imp.items.length === 1 ? '' : 's'} converted</span>`
+  )}
     <div class="ai-form-grid ai-import-form">
       <div class="field ai-import-source-field">
         <label for="ai-import-source">Typed text</label>
@@ -4637,11 +4645,11 @@ function renderAiFlashcardsPanel() {
   const cards = state.ai.flashcards;
   return `
     ${renderAiToolHead(
-      'Spaced repetition',
-      'Flashcards',
-      'Turn notes or readings into question-and-answer cards with hints. Review them yourself or print them for offline study.',
-      `<span class="badge">${cards.deck ? `${cards.deck.cards.length} cards` : 'No deck yet'}</span>`
-    )}
+    'Spaced repetition',
+    'Flashcards',
+    'Turn notes or readings into question-and-answer cards with hints. Review them yourself or print them for offline study.',
+    `<span class="badge">${cards.deck ? `${cards.deck.cards.length} cards` : 'No deck yet'}</span>`
+  )}
     <div class="ai-form-grid">
       <div class="field ai-flashcards-source-field">
         <label for="ai-flashcards-source">Material</label>
@@ -4701,11 +4709,11 @@ function renderAiStudyGuidePanel() {
   const guide = state.ai.studyGuide;
   return `
     ${renderAiToolHead(
-      'Review mode',
-      'Study Guide',
-      'Paste notes or attach screenshots. AI builds a structured review guide with key terms, formulas, likely test questions, and a timed 20-minute review.',
-      `<span class="badge">${guide.guide ? 'Guide ready' : 'No guide yet'}</span>`
-    )}
+    'Review mode',
+    'Study Guide',
+    'Paste notes or attach screenshots. AI builds a structured review guide with key terms, formulas, likely test questions, and a timed 20-minute review.',
+    `<span class="badge">${guide.guide ? 'Guide ready' : 'No guide yet'}</span>`
+  )}
     <div class="ai-form-grid">
       <div class="field ai-studyguide-source-field">
         <label for="ai-studyguide-source">Material</label>
@@ -4734,11 +4742,11 @@ function renderAiWritingCoachPanel() {
   const coach = state.ai.writingCoach;
   return `
     ${renderAiToolHead(
-      'Feedback mode',
-      'Writing Coach',
-      'Paste an assignment and a draft. The coach gives feedback on thesis, organization, evidence, and style without rewriting your work.',
-      `<span class="badge">${coach.feedback ? 'Feedback ready' : 'No feedback yet'}</span>`
-    )}
+    'Feedback mode',
+    'Writing Coach',
+    'Paste an assignment and a draft. The coach gives feedback on thesis, organization, evidence, and style without rewriting your work.',
+    `<span class="badge">${coach.feedback ? 'Feedback ready' : 'No feedback yet'}</span>`
+  )}
     <div class="ai-form-grid">
       <div class="field ai-writing-assignment-field">
         <label for="ai-writing-assignment">Assignment prompt (optional)</label>
@@ -4771,11 +4779,11 @@ function renderAiConceptsPanel() {
   const concepts = state.ai.concepts;
   return `
     ${renderAiToolHead(
-      'Explanation mode',
-      'Concept Explainer',
-      'Ask about any school topic. Get a one-sentence version, a concrete example, where students get stuck, and check-yourself questions.',
-      `<span class="badge">${concepts.explanation ? 'Explained' : 'No explanation yet'}</span>`
-    )}
+    'Explanation mode',
+    'Concept Explainer',
+    'Ask about any school topic. Get a one-sentence version, a concrete example, where students get stuck, and check-yourself questions.',
+    `<span class="badge">${concepts.explanation ? 'Explained' : 'No explanation yet'}</span>`
+  )}
     <div class="ai-form-grid">
       <div class="field ai-concepts-topic-field">
         <label for="ai-concepts-topic">Topic</label>
@@ -4811,11 +4819,11 @@ function renderAiYoutubePlaylistPanel() {
   const yt = state.ai.youtubePlaylist;
   return `
     ${renderAiToolHead(
-      'YouTube curation',
-      'YouTube Playlist',
-      'Ask the AI to curate a YouTube playlist of educational videos on any topic. Open the playlist on YouTube or create it in your own YouTube account (requires linking Google account).',
-      `<span class="badge">${yt.playlist ? `${yt.playlist.items.length} videos` : 'No playlist yet'}</span>`
-    )}
+    'YouTube curation',
+    'YouTube Playlist',
+    'Ask the AI to curate a YouTube playlist of educational videos on any topic. Open the playlist on YouTube or create it in your own YouTube account (requires linking Google account).',
+    `<span class="badge">${yt.playlist ? `${yt.playlist.items.length} videos` : 'No playlist yet'}</span>`
+  )}
     <div class="ai-form-grid">
       <div class="field ai-youtube-topic-field">
         <label for="ai-youtube-topic">Topic to learn</label>
@@ -4866,11 +4874,11 @@ function renderAiEssayOutlinerPanel() {
   const eo = state.ai.essayOutliner;
   return `
     ${renderAiToolHead(
-      'Essay structure',
-      'Essay Outliner',
-      'Paste your assignment and any draft or notes. The outliner builds a thesis statement, body paragraph structure, and conclusion without writing the essay for you.',
-      `<span class="badge">${eo.outline ? 'Outline ready' : 'No outline yet'}</span>`
-    )}
+    'Essay structure',
+    'Essay Outliner',
+    'Paste your assignment and any draft or notes. The outliner builds a thesis statement, body paragraph structure, and conclusion without writing the essay for you.',
+    `<span class="badge">${eo.outline ? 'Outline ready' : 'No outline yet'}</span>`
+  )}
     <div class="ai-form-grid">
       <div class="field ai-essay-assignment-field">
         <label for="ai-essay-assignment">Assignment prompt</label>
@@ -4903,11 +4911,11 @@ function renderAiGradeCalcPanel() {
   const gc = state.ai.gradeCalc;
   return `
     ${renderAiToolHead(
-      'Grade planning',
-      'Grade Calculator',
-      'Figure out what grade you need on remaining assignments, tests, or the final exam to reach your target course grade.',
-      `<span class="badge">${gc.result ? 'Calculated' : 'No result yet'}</span>`
-    )}
+    'Grade planning',
+    'Grade Calculator',
+    'Figure out what grade you need on remaining assignments, tests, or the final exam to reach your target course grade.',
+    `<span class="badge">${gc.result ? 'Calculated' : 'No result yet'}</span>`
+  )}
     <div class="ai-form-grid">
       <div class="field ai-grade-current-field">
         <label for="ai-grade-current">Current grade (%)</label>
@@ -6280,10 +6288,10 @@ function renderFacultyList() {
         <span class="empty-icon">${icon('users', 'icon icon-lg')}</span>
         <div class="empty-title">${notUpdated ? 'Absences have not yet been updated.' : hasFeed ? 'The roster is clear.' : 'The roster has not loaded.'}</div>
         <p class="empty-copy">${notUpdated
-          ? `${docLabel}Checking again every two minutes.`
-          : hasFeed
-            ? 'No faculty absences are posted right now. The page will check again in a few minutes.'
-            : 'Check your connection, then refresh the faculty sheet.'}</p>
+        ? `${docLabel}Checking again every two minutes.`
+        : hasFeed
+          ? 'No faculty absences are posted right now. The page will check again in a few minutes.'
+          : 'Check your connection, then refresh the faculty sheet.'}</p>
         <div class="empty-actions">
           <button class="btn btn-primary btn-sm" type="button" data-action="refresh-absences" ${state.absencesLoading ? 'disabled' : ''}>${icon('refresh')} Refresh roster</button>
         </div>
@@ -6598,8 +6606,8 @@ function renderBusMobileView() {
 
   const starredHtml = starredBuses.length
     ? starredBuses.map(item => {
-        const arrived = !!item.position;
-        return `
+      const arrived = !!item.position;
+      return `
           <div class="bus-mobile-starred-card${arrived ? ' is-arrived' : ''}">
             <div class="bus-mobile-starred-left">
               <div class="bus-mobile-starred-name">${escapeHtml(item.name)}</div>
@@ -6611,13 +6619,13 @@ function renderBusMobileView() {
             </div>
           </div>
         `;
-      }).join('')
+    }).join('')
     : `<div class="bus-mobile-empty">No starred buses yet. Open <strong>All other buses</strong> below and tap a star to pin yours here.</div>`;
 
   const otherRows = otherBuses.length
     ? otherBuses.map(item => {
-        const arrived = !!item.position;
-        return `
+      const arrived = !!item.position;
+      return `
           <div class="bus-mobile-other-row">
             <button class="bus-star" type="button" data-action="star-bus" data-bus="${escapeAttr(item.name)}" aria-label="Star ${escapeAttr(item.name)}">${icon('star')}</button>
             <div class="bus-mobile-other-info">
@@ -6626,7 +6634,7 @@ function renderBusMobileView() {
             </div>
           </div>
         `;
-      }).join('')
+    }).join('')
     : `<div class="bus-empty">No matching buses.</div>`;
 
   return `
@@ -6789,12 +6797,12 @@ function renderBusDetail() {
         <span class="section-sub">${history.length} logged</span>
       </div>
       ${history.length
-        ? `<div class="bus-history-list">${history.slice(0, 12).map(row => `
+      ? `<div class="bus-history-list">${history.slice(0, 12).map(row => `
             <div class="bus-history-row">
               <span class="bus-history-pos">${escapeHtml(row.position)}</span>
               <span class="bus-history-time">${escapeHtml(formatBusTimestamp(row.at))}</span>
             </div>`).join('')}</div>`
-        : `<div class="bus-empty">No arrivals logged yet.</div>`}
+      : `<div class="bus-empty">No arrivals logged yet.</div>`}
     </div>
     <div class="data-actions">
       <button class="btn btn-outline btn-sm" type="button" data-action="star-bus" data-bus="${escapeAttr(bus.selected)}">${icon('star')} ${starred ? 'Starred' : 'Star this bus'}</button>
@@ -7172,8 +7180,8 @@ function renderImport() {
         <div class="import-panel-head">
           <h2 class="import-panel-title" id="import-preview-title">Preview</h2>
           <p class="import-panel-copy">${preview
-            ? 'Check the mapped classes before committing. Replace clears the current timetable; merge keeps it and adds the incoming classes.'
-            : 'Analyze the pasted text to see class counts and the mapped slots.'}</p>
+      ? 'Check the mapped classes before committing. Replace clears the current timetable; merge keeps it and adds the incoming classes.'
+      : 'Analyze the pasted text to see class counts and the mapped slots.'}</p>
         </div>
         ${dirtyBanner}
         ${preview && summary ? renderImportPreview(preview, summary) : `
@@ -7545,11 +7553,36 @@ async function deleteClass() {
    Settings
    -------------------------------------------------------------------------- */
 
+function setSettingsNavOpen(open) {
+  if (!dom.settingsDialog) return;
+  const isOpen = !!open;
+  dom.settingsDialog.classList.toggle('is-nav-open', isOpen);
+  const btn = document.getElementById('settings-menu-btn');
+  if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+  if (isOpen && typeof window.BCA_SYNC_THEME_UI === 'function') {
+    requestAnimationFrame(() => window.BCA_SYNC_THEME_UI());
+    setTimeout(() => {
+      if (dom.settingsDialog && dom.settingsDialog.classList.contains('is-nav-open')) {
+        window.BCA_SYNC_THEME_UI();
+      }
+    }, 260);
+  }
+}
+
+function toggleSettingsNav() {
+  if (!dom.settingsDialog) return;
+  setSettingsNavOpen(!dom.settingsDialog.classList.contains('is-nav-open'));
+}
+
 function openSettings(target) {
   if (target) state.settingsSection = target;
+  setSettingsNavOpen(false);
   renderSettings();
   if (!dom.settingsDialog.open) dom.settingsDialog.showModal();
-  requestAnimationFrame(() => scrollSettingsTo(`settings-${state.settingsSection || 'appearance'}`));
+  requestAnimationFrame(() => {
+    scrollSettingsTo(`settings-${state.settingsSection || 'appearance'}`);
+    window.dispatchEvent(new CustomEvent('chrono:settings-open'));
+  });
 }
 
 function renderSettings() {
@@ -7617,8 +7650,8 @@ function renderSettings() {
   const courseColorList = courses.length
     ? `<div class="color-list">
         ${courses.map(course => {
-          const color = getCourseColor(course.title);
-          return `
+      const color = getCourseColor(course.title);
+      return `
             <div class="color-course">
               <div class="color-course-head">
                 <span class="color-course-name">
@@ -7635,7 +7668,7 @@ function renderSettings() {
               </div>
             </div>
           `;
-        }).join('')}
+    }).join('')}
       </div>
       <div class="data-actions">
         <button class="btn btn-ghost btn-sm" type="button" data-action="reset-colors">${icon('refresh')} Reset course colors</button>
@@ -7672,8 +7705,8 @@ function renderSettings() {
           </summary>
           <div class="easter-themes-grid">
             ${easterThemes.map(t => {
-              const active = state.specialTheme === t.id;
-              return `
+    const active = state.specialTheme === t.id;
+    return `
                 <button class="special-theme-card${active ? ' is-active' : ''}" type="button" data-special-theme-pick="${t.id}" aria-pressed="${active}">
                   <span class="theme-preview">${t.preview.map(c => `<span style="background:${c}"></span>`).join('')}</span>
                   <span class="special-theme-info">
@@ -7682,7 +7715,29 @@ function renderSettings() {
                   </span>
                 </button>
               `;
-            }).join('')}
+  }).join('')}
+          </div>
+          <div class="easter-drawer-row">
+            <div class="setting-row-copy">
+              <div class="setting-row-title">Click animations</div>
+              <div class="setting-row-desc">Control particle bursts &amp; tap ripples on Easter Egg themes.</div>
+            </div>
+            <div class="segmented" role="group" aria-label="Click animation intensity" data-fx-clicks-group style="flex:none;">
+              ${[['full', 'Full'], ['subtle', 'Subtle'], ['off', 'Off']].map(([id, label]) => {
+    const cur = (localStorage.getItem('bca_chrono_fx_clicks_v1') || 'full');
+    return `<button type="button" class="seg-btn${cur === id ? ' is-active' : ''}" data-fx-click-mode="${id}" aria-pressed="${cur === id}">${label}</button>`;
+  }).join('')}
+            </div>
+          </div>
+          <div class="easter-drawer-row">
+            <div class="setting-row-copy">
+              <div class="setting-row-title">Auto-activate holiday themes</div>
+              <div class="setting-row-desc">Automatically switch during event months (Jan New Year's · Oct Halloween · Nov Diwali &amp; Thanksgiving · Dec Christmas).</div>
+            </div>
+            <label class="switch" style="flex:none;">
+              <input type="checkbox" data-auto-holiday-toggle ${(() => { try { return localStorage.getItem('bca_chrono_auto_holiday_v1') === '1' ? 'checked' : ''; } catch (_) { return ''; } })()} aria-label="Auto-activate holiday themes during event months">
+              <span class="switch-track"></span>
+            </label>
           </div>
         </details>
       </div>
@@ -7740,6 +7795,19 @@ function renderSettings() {
       </div>
       <div class="setting-row">
         <div class="setting-row-copy">
+          <div class="setting-row-title">Chime volume</div>
+          <div class="setting-row-desc">Adjust the Web Audio bell chime volume (<span id="chime-vol-readout">${(() => { try { return Number(localStorage.getItem('bca_chrono_chime_vol_v1') || 70); } catch (_) { return 70; } })()}%</span>).</div>
+        </div>
+        <div class="liquid-slider" role="group" aria-label="Chime volume">
+          <div class="liquid-slider-track">
+            <div class="liquid-slider-fill" style="width:${(() => { try { return Number(localStorage.getItem('bca_chrono_chime_vol_v1') || 70); } catch (_) { return 70; } })()}%"></div>
+          </div>
+          <div class="liquid-slider-thumb" aria-hidden="true"></div>
+          <input type="range" min="0" max="100" step="5" value="${(() => { try { return Number(localStorage.getItem('bca_chrono_chime_vol_v1') || 70); } catch (_) { return 70; } })()}" data-chime-volume aria-label="Chime volume percentage">
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-row-copy">
           <div class="setting-row-title">Desktop notification</div>
           <div class="setting-row-desc">Browser permission: ${permissionLabel}.</div>
         </div>
@@ -7779,8 +7847,8 @@ function renderSettings() {
       </div>
       <div class="data-actions">
         ${permission === 'granted'
-          ? `<button class="btn btn-outline btn-sm" type="button" data-action="test-notification">${icon('bell')} Send test</button>`
-          : `<button class="btn btn-primary btn-sm" type="button" data-action="request-notifications">${icon('bell')} Enable notifications</button>`}
+      ? `<button class="btn btn-outline btn-sm" type="button" data-action="test-notification">${icon('bell')} Send test</button>`
+      : `<button class="btn btn-primary btn-sm" type="button" data-action="request-notifications">${icon('bell')} Enable notifications</button>`}
         <button class="btn btn-ghost btn-sm" type="button" data-action="open-notifications">${icon('inbox')} Open center</button>
         <button class="btn btn-ghost btn-sm" type="button" data-action="clear-notifications">${icon('trash')} Clear history</button>
       </div>
@@ -7832,11 +7900,11 @@ function renderSettings() {
       ${state.cloud.youtubeError ? `<div class="auth-error">${icon('alert')} ${escapeHtml(state.cloud.youtubeError)}</div>` : ''}
       <div class="cloud-actions">
         ${cloudUser
-          ? `<button class="btn btn-outline btn-sm" type="button" data-action="sync-now">${icon('sync')} Sync now</button>
+      ? `<button class="btn btn-outline btn-sm" type="button" data-action="sync-now">${icon('sync')} Sync now</button>
              <button class="btn btn-outline btn-sm" type="button" data-action="link-calendar">${icon('calendar')} Link Calendar</button>
              <button class="btn btn-outline btn-sm" type="button" data-action="link-youtube">${icon('play')} Link YouTube</button>
              <button class="btn btn-ghost btn-sm" type="button" data-action="sign-out">${icon('log-out')} Sign out</button>`
-          : `<button class="btn btn-primary btn-sm" type="button" data-action="open-auth">${icon('sync')} Sign in to sync</button>`}
+      : `<button class="btn btn-primary btn-sm" type="button" data-action="open-auth">${icon('sync')} Sign in to sync</button>`}
       </div>
       <p class="auth-note">Firebase receives the timetable, planner, course colors, bell mode, and AI data. Weather and faculty data never leave this browser. Google Calendar refreshes every 30 seconds when linked. YouTube linking requires Google account permissions.</p>
     </section>
@@ -7845,8 +7913,8 @@ function renderSettings() {
       <h3 class="settings-section-title">Calendars</h3>
       <p class="settings-section-copy">Import any iCalendar feed — a Google Calendar “secret address in iCal format”, an Apple or Outlook calendar, or a school events feed. Paste the <strong>webcal://</strong> or <strong>https://…/ical.ics</strong> link and Chrono pulls the events into Today, Week, and Month.</p>
       ${state.calendars.length
-        ? `<div class="calendar-list">${state.calendars.map(renderCalendarSettingsRow).join('')}</div>`
-        : `<div class="calendar-empty">${icon('calendar')} No calendars imported yet.</div>`}
+      ? `<div class="calendar-list">${state.calendars.map(renderCalendarSettingsRow).join('')}</div>`
+      : `<div class="calendar-empty">${icon('calendar')} No calendars imported yet.</div>`}
       <div class="calendar-add">
         <div class="field">
           <label for="calendar-name">Name <span class="field-optional">optional</span></label>
@@ -7959,6 +8027,7 @@ function renderSettings() {
   document.querySelectorAll('.settings-nav-link').forEach(link => {
     link.classList.toggle('is-active', link.dataset.scrollTo === activePanelId);
   });
+  if (typeof window.BCA_SYNC_THEME_UI === 'function') window.BCA_SYNC_THEME_UI();
 }
 
 function renderAiModelSelector() {
@@ -7979,7 +8048,9 @@ function renderAiModelSelector() {
   if (current) select.value = current;
 }
 
-function scrollSettingsTo(id) {
+let settingsNavCloseTimer = 0;
+
+function scrollSettingsTo(id, opts) {
   const section = document.getElementById(id);
   if (!section || !dom.settingsBody) return;
   dom.settingsBody.querySelectorAll('.settings-section').forEach(sec => {
@@ -7987,14 +8058,26 @@ function scrollSettingsTo(id) {
   });
   dom.settingsBody.scrollTop = 0;
   state.settingsSection = id.replace(/^settings-/, '');
+  let activeLabel = '';
   document.querySelectorAll('.settings-nav-link').forEach(link => {
     const active = link.dataset.scrollTo === id;
     link.classList.toggle('is-active', active);
-    if (active && link.scrollIntoView) {
-      link.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    if (active) {
+      activeLabel = (link.textContent || '').trim();
     }
   });
+  const eyebrow = document.getElementById('settings-eyebrow');
+  if (eyebrow) eyebrow.textContent = activeLabel ? `Preferences · ${activeLabel}` : 'Preferences';
+  clearTimeout(settingsNavCloseTimer);
+  if (opts && opts.delayClose) {
+    // Let the Liquid Glass pill land & settle before sliding the drawer closed
+    settingsNavCloseTimer = setTimeout(() => setSettingsNavOpen(false), 240);
+  } else if (!(opts && opts.keepOpen)) {
+    setSettingsNavOpen(false);
+  }
+  if (typeof window.BCA_SYNC_THEME_UI === 'function') window.BCA_SYNC_THEME_UI();
 }
+window.BCA_SCROLL_SETTINGS = scrollSettingsTo;
 
 function toggleAlert(key, enabled) {
   if (key !== 'sound' && key !== 'desktop') return;
@@ -8183,6 +8266,7 @@ async function loadFirebase() {
 }
 
 async function handleAuthState(user) {
+  state.cloud.authResolved = true;
   state.cloud.user = user || null;
 
   if (!user) {
@@ -8194,7 +8278,11 @@ async function handleAuthState(user) {
     state.cloud.calendarError = null;
     state.cloud.youtubeToken = null;
     state.cloud.youtubeError = null;
-    try { localStorage.removeItem(CLOUD_EMAIL_KEY); } catch (error) { /* storage can be unavailable */ }
+    try {
+      localStorage.removeItem(CLOUD_EMAIL_KEY);
+      localStorage.removeItem('bca_chrono_auth_known_v1');
+    } catch (error) { /* storage can be unavailable */ }
+    delete document.documentElement.dataset.authHint;
     renderSyncStatus();
     renderGate();
     if (dom.authDialog.open) renderAuthBody();
@@ -8202,7 +8290,13 @@ async function handleAuthState(user) {
     return;
   }
 
-  try { localStorage.setItem(CLOUD_EMAIL_KEY, user.email || ''); } catch (error) { /* storage can be unavailable */ }
+  try {
+    localStorage.setItem(CLOUD_EMAIL_KEY, user.email || '');
+    if (isDeviceVerified()) {
+      localStorage.setItem('bca_chrono_auth_known_v1', '1');
+      document.documentElement.dataset.authHint = 'in';
+    }
+  } catch (error) { /* storage can be unavailable */ }
   state.cloud.status = 'syncing';
   state.cloud.error = null;
   renderSyncStatus();
@@ -8366,7 +8460,7 @@ function openAuthDialog() {
   if (!dom.authDialog.open) dom.authDialog.showModal();
   renderAuthBody();
   if (!state.firebase && !state.cloud.firebasePromise) {
-    loadFirebase().catch(() => {});
+    loadFirebase().catch(() => { });
   }
 }
 
@@ -9074,6 +9168,18 @@ function bindEvents() {
     });
   });
 
+  if (dom.settingsDialog) {
+    dom.settingsDialog.addEventListener('cancel', event => {
+      if (dom.settingsDialog.classList.contains('is-nav-open')) {
+        event.preventDefault();
+        setSettingsNavOpen(false);
+      }
+    });
+    dom.settingsDialog.addEventListener('close', () => {
+      setSettingsNavOpen(false);
+    });
+  }
+
   if (dom.classDialog) {
     dom.classDialog.addEventListener('close', () => { state.classDialog = null; });
   }
@@ -9151,8 +9257,10 @@ function handleDocumentClick(event) {
 
   const settingsNav = origin.closest('[data-scroll-to]');
   if (settingsNav && dom.settingsDialog && dom.settingsDialog.open) {
+    const navBar = settingsNav.closest('.settings-nav');
+    if (navBar && navBar._lgCtrl && navBar._lgCtrl.pid !== null) return;
     event.preventDefault();
-    scrollSettingsTo(settingsNav.dataset.scrollTo);
+    scrollSettingsTo(settingsNav.dataset.scrollTo, { delayClose: dom.settingsDialog.classList.contains('is-nav-open') });
     return;
   }
 
@@ -9176,7 +9284,14 @@ function handleDocumentClick(event) {
       openSettings(target.dataset.settingsTarget);
       break;
     case 'close-settings':
+      setSettingsNavOpen(false);
       if (dom.settingsDialog.open) dom.settingsDialog.close();
+      break;
+    case 'toggle-settings-nav':
+      toggleSettingsNav();
+      break;
+    case 'close-settings-nav':
+      setSettingsNavOpen(false);
       break;
     case 'open-notifications':
       if (dom.moreDialog && dom.moreDialog.open) dom.moreDialog.close();
@@ -9958,15 +10073,25 @@ const VERIFY_CODE_EXPIRY_KEY = 'bca_chrono_verify_code_expiry_v1';
 
 function runAuthGate() {
   if (!dom.authGate || !dom.appShell) return;
-  dom.appShell.setAttribute('aria-hidden', 'true');
-  dom.appShell.setAttribute('inert', '');
-  dom.authGate.removeAttribute('hidden');
-  dom.authGateBody.innerHTML = `
-    <div class="auth-gate-loading"><span class="boot-spinner skeleton"></span><span>Checking your session...</span></div>
-  `;
+  const hasHint = document.documentElement.dataset.authHint === 'in';
+  if (hasHint) {
+    // Known signed-in + verified device: keep app unlocked & gate hidden while Firebase restores session silently.
+    dom.authGate.setAttribute('hidden', '');
+    dom.appShell.removeAttribute('aria-hidden');
+    dom.appShell.removeAttribute('inert');
+  } else {
+    dom.appShell.setAttribute('aria-hidden', 'true');
+    dom.appShell.setAttribute('inert', '');
+    dom.authGate.removeAttribute('hidden');
+    dom.authGateBody.innerHTML = `
+      <div class="auth-gate-loading"><span class="boot-spinner skeleton"></span><span>Checking your session...</span></div>
+    `;
+  }
   loadFirebase().then(() => {
-    renderGate();
+    if (state.cloud.authResolved) renderGate();
   }).catch(() => {
+    state.cloud.authResolved = true;
+    delete document.documentElement.dataset.authHint;
     renderGate();
   });
 }
@@ -9976,8 +10101,14 @@ function renderGate() {
   const user = state.cloud.user;
   const verified = isDeviceVerified();
 
+  // Wait for Firebase auth resolution when a returning user has an active session hint so reload never flashes sign-in.
+  if (!user && !state.cloud.authResolved && document.documentElement.dataset.authHint === 'in') {
+    return;
+  }
+
   if (!user) {
     // Always re-show the gate and lock the app when signed out.
+    delete document.documentElement.dataset.authHint;
     dom.authGate.removeAttribute('hidden');
     dom.appShell.setAttribute('aria-hidden', 'true');
     dom.appShell.setAttribute('inert', '');
@@ -10002,7 +10133,6 @@ function renderGate() {
         <div class="auth-divider">or</div>
         <button class="btn btn-outline" type="button" data-action="gate-google" style="width:100%;">${icon('globe')} Continue with Google</button>
         <p class="auth-note">Sign in is required to use Chrono. Your timetable, planner, AI chats, and settings stay tied to your account.</p>
-        <p class="auth-note bergen-disclaimer"><span>${icon('alert')} School email notice:</span> Bergen County Academies (@bergen.org) email addresses may not receive Firebase verification emails. Please use a personal Gmail or other email provider for account creation.</p>
       </div>
     `;
     const form = dom.authGateBody.querySelector('#gate-form');
@@ -10013,46 +10143,12 @@ function renderGate() {
     return;
   }
 
-  // Signed in but not yet verified -> Firebase email verification (real link + auto-detect).
-  if (!verified) {
-    dom.authGate.removeAttribute('hidden');
-    dom.appShell.setAttribute('aria-hidden', 'true');
-    dom.appShell.setAttribute('inert', '');
-    const email = user.email || '';
-    dom.authGateBody.innerHTML = `
-      <div class="gate-verify">
-        <div class="gate-step">${icon('mail')} Verify your email</div>
-        <p>Open the verification email sent to <strong>${escapeHtml(email)}</strong> and tap the <strong>Verify email</strong> button inside it. This screen unlocks by itself when you come back.</p>
-        <div class="gate-spam-hint">${icon('alert')} <span><strong>Can't find it?</strong> Check your <strong>Spam / Junk / Promotions</strong> folders first. School email addresses (like @bergen.org) often block automated mail — if nothing arrives in 2 minutes, use a personal Gmail address instead.</span></div>
-        <ol class="gate-verify-steps">
-          <li>Open the newest email from <strong>BCA Chrono</strong> (subject: “Verify your email for …”) — check Spam too.</li>
-          <li>Tap the blue <strong>Verify email</strong> button inside the message.</li>
-          <li>Return to this tab. Chrono checks automatically every few seconds.</li>
-        </ol>
-        ${state.cloud.verificationBusy ? `<div class="gate-verify-busy">${icon('sync')} Sending the verification email…</div>` : ''}
-        ${state.cloud.error ? `<div class="auth-error">${escapeHtml(state.cloud.error)}</div>` : ''}
-        <div class="gate-code-actions" style="margin-top:10px;display:flex;gap:8px;flex-direction:column;">
-          <button class="btn btn-primary" type="button" data-action="gate-check-verified">${icon('check')} I verified — check now</button>
-          <button class="btn btn-outline" type="button" data-action="gate-resend-code">${icon('refresh')} Resend email</button>
-        </div>
-        <p class="auth-note">Not you? <button type="button" data-action="gate-sign-out" class="auth-gate-link">Sign out</button>.</p>
-        <p class="auth-note bergen-disclaimer"><span>${icon('alert')} School email notice:</span> Bergen County Academies (@bergen.org) inboxes often block automated email. Use a personal Gmail address if the verification does not arrive.</p>
-      </div>
-    `;
-    const checkBtn = dom.authGateBody.querySelector('[data-action="gate-check-verified"]');
-    const resendBtn = dom.authGateBody.querySelector('[data-action="gate-resend-code"]');
-    if (checkBtn) checkBtn.addEventListener('click', () => checkGateVerification(false));
-    if (resendBtn) resendBtn.addEventListener('click', () => sendGateVerificationEmail(true));
-    startVerifyPolling();
-    // Send the Firebase verification email the first time this screen shows for this sign-in.
-    const sendKey = (user.uid || '') + ':' + email;
-    if (state.cloud.verifyEmailSentFor !== sendKey && !state.cloud.verificationBusy) {
-      sendGateVerificationEmail(false);
-    }
-    return;
-  }
-
-  // Verified -> unlock the app.
+  // Signed in -> unlock immediately (2-step email verification removed).
+  try {
+    localStorage.setItem('bca_chrono_auth_known_v1', '1');
+    localStorage.setItem(VERIFIED_DEVICE_KEY, '1');
+  } catch (e) { }
+  document.documentElement.dataset.authHint = 'in';
   dom.authGate.setAttribute('hidden', '');
   dom.appShell.removeAttribute('aria-hidden');
   dom.appShell.removeAttribute('inert');
@@ -10062,13 +10158,13 @@ function renderGate() {
   // Offer the setup checklist once per account, after the app is actually usable.
   if (window.BCA_SETUP) {
     setTimeout(() => {
-      if (state.cloud.user && isDeviceVerified()) window.BCA_SETUP.maybeShow(state, state.cloud.user.uid);
+      if (state.cloud.user) window.BCA_SETUP.maybeShow(state, state.cloud.user.uid);
     }, 700);
   }
 }
 
 function isDeviceVerified() {
-  try { return localStorage.getItem(VERIFIED_DEVICE_KEY) === '1'; } catch (error) { return false; }
+  return true;
 }
 function markDeviceVerified() {
   try { localStorage.setItem(VERIFIED_DEVICE_KEY, '1'); } catch (error) { /* storage can be unavailable */ }
@@ -10434,12 +10530,12 @@ function renderTodayCalendarCard() {
         <button class="rail-link" type="button" data-action="open-settings" data-settings-target="calendars">Manage</button>
       </div>
       ${events.length
-        ? events.slice(0, 6).map(event => {
-          const dateKey = getDateKey(new Date(event.start));
-          const label = dateKey === todayKey ? 'Today' : formatPlannerDate(dateKey, { weekday: 'short', month: 'short', day: 'numeric' });
-          return renderCalendarEventRow(event, label);
-        }).join('')
-        : `<div class="empty-inline">Nothing on your calendars in the next 7 days.</div>`}
+      ? events.slice(0, 6).map(event => {
+        const dateKey = getDateKey(new Date(event.start));
+        const label = dateKey === todayKey ? 'Today' : formatPlannerDate(dateKey, { weekday: 'short', month: 'short', day: 'numeric' });
+        return renderCalendarEventRow(event, label);
+      }).join('')
+      : `<div class="empty-inline">Nothing on your calendars in the next 7 days.</div>`}
     </section>
   `;
 }
@@ -10636,7 +10732,7 @@ function startCalendarRefresh() {
   if (state.calendarTimer) clearInterval(state.calendarTimer);
   state.calendarTimer = setInterval(() => {
     if (state.cloud.user && state.firebase) {
-      refreshCalendar().catch(() => {});
+      refreshCalendar().catch(() => { });
     }
   }, 30 * 1000);
 
@@ -10645,10 +10741,10 @@ function startCalendarRefresh() {
   const stale = state.calendars.some(calendar =>
     calendar.source !== 'paste' && (!calendar.lastSync || Date.now() - calendar.lastSync > 30 * 60 * 1000));
   if (stale) {
-    setTimeout(() => { refreshAllCalendars(false, true).catch(() => {}); }, 1500);
+    setTimeout(() => { refreshAllCalendars(false, true).catch(() => { }); }, 1500);
   }
   setInterval(() => {
-    if (!document.hidden) refreshAllCalendars(false, true).catch(() => {});
+    if (!document.hidden) refreshAllCalendars(false, true).catch(() => { });
   }, 30 * 60 * 1000);
 }
 

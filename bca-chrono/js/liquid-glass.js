@@ -233,8 +233,8 @@
     if (d < -Math.PI / 2) d += Math.PI;
     return a + d * t;
   };
-  // press-and-pull: damped displacement (the further you pull, the harder it gets), ~16 px max
-  const taffy = (dx, dy, max = 16, k = 70) => {
+  // press-and-pull: damped displacement (the further you pull, the harder it gets), 8 px max
+  const taffy = (dx, dy, max = 8, k = 55) => {
     const m = Math.hypot(dx, dy);
     if (m < 0.01) return [0, 0];
     const r = max * (1 - 1 / (m / k + 1));
@@ -396,6 +396,12 @@
         const su = 1 + j.s, sv = 1 / Math.sqrt(su), c = Math.cos(j.sa) ** 2, s = 1 - c;
         sx *= su * c + sv * s; sy *= su * s + sv * c;
       }
+      // Guarantee buttons never expand more than 8px in any direction
+      const ew = this.el.offsetWidth || 60, eh = this.el.offsetHeight || 40;
+      const maxSx = 1 + Math.min(0.06, 16 / Math.max(ew, 20));
+      const maxSy = 1 + Math.min(0.08, 16 / Math.max(eh, 20));
+      sx = clamp(sx, 0.94, maxSx);
+      sy = clamp(sy, 0.94, maxSy);
       const key = this.ox.v.toFixed(2) + ',' + this.oy.v.toFixed(2) + ',' + sx.toFixed(4) + ',' + sy.toFixed(4);
       if (key !== this.last) {
         this.last = key;
@@ -413,114 +419,173 @@
     }
   }
 
-  /* Tab bar: a resting pill under the selected item; press & slide lifts it into a glass droplet. */
+  /* Tab bar: a resting pill under the selected item; press & slide lifts it into a glass droplet.
+     Supports both horizontal (axis: 'x', default) and vertical (axis: 'y', e.g. Sidebar / Settings nav). */
   class TabBar {
     constructor(bar, o, engine) {
       this.bar = bar; this.o = o || {}; this.engine = engine;
+      this.vertical = this.o.axis === 'y';
       const sel = this.o.items;
       this.items = sel ? (typeof sel === 'string' ? Array.from(bar.querySelectorAll(sel)) : Array.from(sel)) : Array.from(bar.children);
       this.sel = clamp(this.o.selected || 0, 0, Math.max(0, this.items.length - 1));
       this.x = new Spring(0, 0.3, 0.72);
       this.lift = new Spring(0, 0.32, 0.6);
-      this.jelly = new Jelly(1.1);
+      this.jelly = new Jelly(this.o.jelly != null ? this.o.jelly : 0.85);
       this.saved = { position: bar.style.position, isolation: bar.style.isolation, touchAction: bar.style.touchAction };
       if (getComputedStyle(bar).position === 'static') bar.style.position = 'relative';
       bar.style.isolation = 'isolate';
       bar.style.touchAction = 'none';
+      const pillR = this.o.pillRadius != null ? (this.o.pillRadius + 'px') : '999px';
       const pill = (this.pill = document.createElement('div'));
       pill.className = 'lg-tab-pill';
       pill.setAttribute('aria-hidden', 'true');
-      pill.style.cssText = 'position:absolute;left:0;top:0;z-index:-1;pointer-events:none;border-radius:999px;background:var(--lg-pill,rgba(127,127,127,.16));';
+      pill.style.cssText = `position:absolute;left:0;top:0;z-index:-1;pointer-events:none;border-radius:${pillR};background:var(--lg-pill,rgba(127,127,127,.16));`;
       bar.prepend(pill);
       this.savedItems = this.items.map((it) => it.style.transition);
       this.items.forEach((it, i) => {
         it.classList.toggle('lg-selected', i === this.sel);
+        it.setAttribute('draggable', 'false');
         it.style.transition = (it.style.transition ? it.style.transition + ',' : '') + 'scale .35s cubic-bezier(.34,1.56,.64,1)';
       });
       this.pid = null;
+      this._downPos = 0;
+      this._dragged = false;
       this._down = (e) => this.down(e);
       this._move = (e) => this.move(e);
       this._up = (e) => this.up(e);
+      this._dragStart = (e) => e.preventDefault();
+      this._click = (e) => { if (this._dragged && e.isTrusted) { e.preventDefault(); e.stopPropagation(); this._dragged = false; } };
       bar.addEventListener('pointerdown', this._down);
       bar.addEventListener('pointermove', this._move);
+      this._cancel = (e) => {
+        if (e.pointerId !== this.pid) return;
+        this.pid = null;
+        this.lift.t = 0;
+        this.select(this.sel, true, true);
+        if (this.engine.glow) this.engine.glow(e, false, 1);
+        setTimeout(() => { this._dragged = false; }, 0);
+      };
+      bar.addEventListener('dragstart', this._dragStart);
+      bar.addEventListener('click', this._click, true);
       window.addEventListener('pointerup', this._up);
-      window.addEventListener('pointercancel', this._up);
+      window.addEventListener('pointercancel', this._cancel);
       this.inited = false;
     }
     geo() {
       const br = this.bar.getBoundingClientRect();
-      const cs = this.items.map((it) => { const r = it.getBoundingClientRect(); return { cx: r.left - br.left + r.width / 2, w: r.width }; });
+      const cs = this.items.map((it) => {
+        const r = it.getBoundingClientRect();
+        return {
+          cx: r.left - br.left + r.width / 2 + this.bar.scrollLeft,
+          cy: r.top - br.top + r.height / 2 + this.bar.scrollTop,
+          w: r.width,
+          h: r.height
+        };
+      });
       return { br, cs };
     }
-    nearest(x) {
+    nearest(pos) {
       const { cs } = this.geo();
       let bi = 0, bd = Infinity;
-      cs.forEach((c, i) => { const d = Math.abs(c.cx - x); if (d < bd) { bd = d; bi = i; } });
+      cs.forEach((c, i) => {
+        const d = Math.abs((this.vertical ? c.cy : c.cx) - pos);
+        if (d < bd) { bd = d; bi = i; }
+      });
       return bi;
     }
     down(e) {
       if (e.button) return;
+      if (this.vertical && !e.target.closest(this.o.items || '*')) return;
+      if (this.vertical) e.preventDefault();
       this.pid = e.pointerId;
+      this._dragged = false;
       try { this.bar.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ }
       const br = this.bar.getBoundingClientRect();
+      const pos = this.clampPos(this.vertical ? (e.clientY - br.top + this.bar.scrollTop) : (e.clientX - br.left + this.bar.scrollLeft));
+      this._downPos = pos;
       this.lift.t = 1;
-      this.x.t = this.clampX(e.clientX - br.left);
+      this.x.t = pos;
       if (this.engine.glow) this.engine.glow(e, true, 1);
     }
     move(e) {
       if (e.pointerId !== this.pid) return;
       const br = this.bar.getBoundingClientRect();
-      this.x.t = this.clampX(e.clientX - br.left);
+      const pos = this.clampPos(this.vertical ? (e.clientY - br.top + this.bar.scrollTop) : (e.clientX - br.left + this.bar.scrollLeft));
+      if (Math.abs(pos - this._downPos) > 6) this._dragged = true;
+      this.x.t = pos;
       if (this.engine.glow) this.engine.glow(e, undefined, 1);
     }
     up(e) {
       if (e.pointerId !== this.pid) return;
       this.pid = null;
-      this.select(this.nearest(this.x.t));
+      const targetIdx = this.nearest(this.x.t);
+      if (targetIdx !== this.sel) this._dragged = true;
+      this.select(targetIdx);
       this.lift.t = 0;
       if (this.engine.glow) this.engine.glow(e, false, 1);
+      setTimeout(() => { this._dragged = false; }, 0);
     }
-    clampX(x) {
+    clampPos(pos) {
       const { cs, br } = this.geo();
-      if (!cs.length) return x;
-      return clamp(x, cs[0].cx - 8, Math.min(br.width, cs[cs.length - 1].cx + 8));
+      if (!cs.length) return pos;
+      if (this.vertical) return clamp(pos, cs[0].cy - 8, cs[cs.length - 1].cy + 8);
+      return clamp(pos, cs[0].cx - 8, Math.min(br.width, cs[cs.length - 1].cx + 8));
     }
-    select(i, animate = true) {
+    select(i, animate = true, silent = false) {
       i = clamp(i, 0, this.items.length - 1);
       const { cs } = this.geo();
-      if (cs[i]) this.x.t = cs[i].cx;
+      if (cs[i]) this.x.t = this.vertical ? cs[i].cy : cs[i].cx;
       if (!animate) { this.x.v = this.x.t; this.x.vel = 0; }
       if (i !== this.sel) {
         this.sel = i;
         this.items.forEach((it, k) => it.classList.toggle('lg-selected', k === i));
-        if (this.o.onChange) this.o.onChange(i);
-        emit(this.bar, 'lg:change', { index: i });
+        if (!silent) {
+          if (this.o.onChange) this.o.onChange(i);
+          emit(this.bar, 'lg:change', { index: i });
+        }
       }
+      if (this.engine && this.engine._wake) this.engine._wake();
     }
     /** advances springs, positions the resting pill; returns droplet geometry relative to the bar (CSS px) */
     step(dt) {
       if (!this.inited) { this.inited = true; this.select(this.sel, false); }
-      if (this.pid === null && this.lift.t === 0) { const g = this.geo(); if (g.cs[this.sel]) this.x.t = g.cs[this.sel].cx; }
+      if (this.pid === null && this.lift.t === 0) {
+        const g = this.geo();
+        if (g.cs[this.sel]) this.x.t = this.vertical ? g.cs[this.sel].cy : g.cs[this.sel].cx;
+      }
       this.x.step(dt); this.lift.step(dt);
-      this.jelly.update(this.x.vel, 0, dt);
+      this.jelly.update(this.vertical ? 0 : this.x.vel, this.vertical ? this.x.vel : 0, dt);
       const { br, cs } = this.geo();
-      const iw = cs.length ? cs[Math.min(this.sel, cs.length - 1)].w : 60;
+      const cur = cs.length ? cs[Math.min(this.sel, cs.length - 1)] : { cx: br.width / 2, cy: 22, w: 60, h: 40 };
       const lift = clamp(this.lift.v, 0, 1.25);
-      const ph = br.height - 8, pw = Math.max(iw, ph);
-      const w = lerp(pw, pw + 18, lift), h = lerp(ph, br.height + 16, lift);
       const pa = 1 - sstep(0, 0.35, lift);
+      const under = this.nearest(this.x.v);
+      this.items.forEach((it, k) => { const s = lift > 0.3 && k === under ? '1.05' : ''; if (it.style.scale !== s) it.style.scale = s; });
+
+      if (this.vertical) {
+        const pw = cur.w, ph = cur.h;
+        const w = lerp(pw, pw + 10, lift), h = lerp(ph, ph + 12, lift);
+        this.pill.style.width = pw + 'px';
+        this.pill.style.height = ph + 'px';
+        this.pill.style.translate = (cur.cx - pw / 2) + 'px ' + (this.x.v - ph / 2) + 'px';
+        this.pill.style.opacity = pa.toFixed(3);
+        return { br, x: cur.cx, y: this.x.v, w, h, lift, jelly: this.jelly.get(), vertical: true, pw, ph };
+      }
+
+      const ph = br.height - 8, pw = Math.max(cur.w, ph);
+      const w = lerp(pw, pw + 14, lift), h = lerp(ph, br.height + 12, lift);
       this.pill.style.width = pw + 'px';
       this.pill.style.height = ph + 'px';
       this.pill.style.translate = (this.x.v - pw / 2) + 'px ' + (br.height - ph) / 2 + 'px';
       this.pill.style.opacity = pa.toFixed(3);
-      const under = this.nearest(this.x.v);
-      this.items.forEach((it, k) => { const s = lift > 0.3 && k === under ? '1.12' : ''; if (it.style.scale !== s) it.style.scale = s; });
-      return { br, x: this.x.v, y: br.height / 2, w, h, lift, jelly: this.jelly.get() };
+      return { br, x: this.x.v, y: br.height / 2, w, h, lift, jelly: this.jelly.get(), vertical: false, pw, ph };
     }
     get busy() { return this.pid !== null || Math.abs(this.x.vel) > 0.5 || Math.abs(this.x.t - this.x.v) > 0.05 || Math.abs(this.lift.v) > 0.002 || Math.abs(this.lift.vel) > 0.01 || !this.inited; }
     destroy() {
       this.bar.removeEventListener('pointerdown', this._down);
       this.bar.removeEventListener('pointermove', this._move);
+      this.bar.removeEventListener('dragstart', this._dragStart);
+      this.bar.removeEventListener('click', this._click, true);
       window.removeEventListener('pointerup', this._up);
       window.removeEventListener('pointercancel', this._up);
       this.pill.remove();
@@ -852,6 +917,7 @@
       const tb = new TabBar(bar, o, this);
       tb.item = it;
       this.tabbars.push(tb);
+      if (this._wake) this._wake();
       return tb;
     }
     item(el) { const e = $(el); return this.items.find((i) => i.el === e); }
@@ -1072,6 +1138,11 @@
       this._destroyed = true;
       cancelAnimationFrame(this._raf);
       this._raf = 0;
+      if (this._wake) {
+        window.removeEventListener('pointerdown', this._wake, { capture: true });
+        window.removeEventListener('pointerup', this._wake, { capture: true });
+        window.removeEventListener('click', this._wake, { capture: true });
+      }
       this.canvas.removeEventListener('webglcontextlost', this._onLost, false);
       this.canvas.removeEventListener('webglcontextrestored', this._onRestored, false);
       this._ro.disconnect(); this._io.disconnect();
@@ -1121,8 +1192,10 @@
       return c + Math.min(Math.max(dx, dy), 0) - R;
     };
   }
-  /** Bakes displacement + specular maps for an element of size w×h with the same physics as the shader. */
-  function bakeMaps(w, h, r, P) {
+  const MAP_CACHE = new Map();
+  /** Bakes displacement + 2x Retina anti-aliased specular maps for an element of size w×h. */
+  function bakeMaps(w, h, r, P, cacheKey) {
+    if (cacheKey && MAP_CACHE.has(cacheKey)) return MAP_CACHE.get(cacheKey);
     const W = Math.max(2, Math.round(w)), H = Math.max(2, Math.round(h));
     const sdf = makeSdf(W, H, r, P.cornerN);
     const minHalf = Math.min(W, H) / 2;
@@ -1131,7 +1204,6 @@
     const a = (P.lightAngle * Math.PI) / 180, Lx = Math.cos(a), Ly = Math.sin(a);
     const eta = 1 / Math.max(P.ior, 1);
     const dx = new Float32Array(W * H), dy = new Float32Array(W * H);
-    const spec = new Uint8ClampedArray(W * H * 4);
     const shade = new Uint8ClampedArray(W * H * 4);
     const sband = Math.max(P.shadowR * 0.5, 2);
     let maxD = 0.5;
@@ -1162,24 +1234,64 @@
         const depth = hgt * T + P.base;
         let ox = (rx / Math.max(-rz, 0.06)) * depth * P.refr, oy = (ry / Math.max(-rz, 0.06)) * depth * P.refr;
         const dl = Math.hypot(ox, oy), lim = Math.max(minHalf - dIn, 0) * 0.9 + 0.5;
-        if (P.noInvert && dl > lim) { ox *= lim / dl; oy *= lim / dl; } // optional: no rod-like inversion
+        if (P.noInvert && dl > lim) { ox *= lim / dl; oy *= lim / dl; }
         const i = y * W + x;
         dx[i] = ox; dy[i] = oy;
         maxD = Math.max(maxD, Math.abs(ox), Math.abs(oy));
-        // specular: rim line + glare + fresnel
-        const ndl = gx * Lx + gy * Ly;
-        const rimM = 1 - sstep(P.rimW * 0.3, P.rimW, dIn);
-        const rimA = lerp(0.25, 1, Math.pow(Math.abs(ndl), 1.6)) * (ndl >= 0 ? 1 : P.rimFar);
-        const ang = Math.pow(Math.max(ndl, 0), P.glareConv) + P.glareFar * Math.pow(Math.max(-ndl, 0), P.glareConv);
-        const geo = Math.exp(-dIn / Math.max(P.glareR, 0.5));
-        const F = Math.pow(1 - clamp(nz, 0, 1), 5);
-        const al = clamp(rimM * rimA * P.rimI + ang * geo * P.glareI * 0.5 + F * P.fresnel * 0.5, 0, 1);
-        spec[i * 4] = spec[i * 4 + 1] = spec[i * 4 + 2] = 255;
-        spec[i * 4 + 3] = al * 255;
-        // contact shade: the shadow under the glass, refracted into the rim
-        shade[i * 4 + 3] = clamp(Math.exp(-(dIn + Math.hypot(ox, oy)) / sband) * P.contact * 0.28 * P.shadowA / 0.22, 0, 0.6) * 255;
+        // contact shade: subtle natural shadow under the curved glass edge
+        shade[i * 4 + 3] = clamp(Math.exp(-(dIn + Math.hypot(ox, oy)) / sband) * P.contact * 0.22 * P.shadowA / 0.22, 0, 0.45) * 255;
       }
     }
+
+    // Bake Retina-supersampled, sub-pixel anti-aliased directional specular rim:
+    // 2x Retina for buttons/pills/toggles/sliders/tabbars, 1.5x for medium, 1x for huge overlays (zero lag!)
+    const area = W * H;
+    const sScale = area > 140000 ? 1 : area > 50000 ? 1.5 : 2;
+    const SW = Math.max(4, Math.round(W * sScale)), SH = Math.max(4, Math.round(H * sScale));
+    const spec = new Uint8ClampedArray(SW * SH * 4);
+    const specBand = Math.max(P.glareR * 2.6, P.rimW * 2.8, 8) + 2;
+    const invS = 1 / sScale;
+    const rimW = Math.max(1.8, P.rimW * 1.45);
+    for (let sy = 0; sy < SH; sy++) {
+      const py = (sy + 0.5) * invS - H / 2;
+      for (let sx = 0; sx < SW; sx++) {
+        const px = (sx + 0.5) * invS - W / 2;
+        const d = sdf(px, py);
+        if (d > 0.65) continue;
+        const dIn = -d;
+        if (dIn > specBand) continue;
+        // Smooth sub-pixel outer feather eliminates staircase aliasing at curved corners
+        const edgeAA = 1 - sstep(-0.35, 0.55, d);
+        if (edgeAA <= 0.002) continue;
+        const stepG = 0.35;
+        let gx = sdf(px + stepG, py) - sdf(px - stepG, py);
+        let gy = sdf(px, py + stepG) - sdf(px, py - stepG);
+        const gl = Math.hypot(gx, gy) || 1; gx /= gl; gy /= gl;
+
+        const ndl = gx * Lx + gy * Ly;
+        // Realistic directional catchlight: strong soft highlight on light-facing arc, subtle bounce opposite, whisper-quiet on neutral sides
+        const dirPrimary = Math.pow(Math.max(ndl, 0), 2.1);
+        const dirBounce = Math.pow(Math.max(-ndl, 0), 2.4) * Math.min(0.42, P.rimFar * 0.58);
+        const ambientEdge = 0.055;
+        const rimProfile = Math.exp(-Math.max(dIn, 0) / (rimW * 0.68)) * sstep(0, 0.55, dIn + 0.25);
+        const rimLight = rimProfile * (ambientEdge + dirPrimary * 0.92 + dirBounce) * (P.rimI * 0.44);
+
+        // Soft volumetric bevel glare wrapping gently inward from the lit edge
+        const ang = Math.pow(Math.max(ndl, 0), Math.max(2.2, P.glareConv)) + (P.glareFar * 0.55) * Math.pow(Math.max(-ndl, 0), Math.max(2.2, P.glareConv));
+        const geo = Math.exp(-Math.max(dIn, 0) / Math.max(P.glareR * 1.15, 2.5));
+        const glareLight = ang * geo * (P.glareI * 0.26);
+
+        // Subtle Fresnel edge grazing sheen
+        const xx = clamp(dIn / bw, 0, 1);
+        const fres = Math.pow(1 - xx, 3.2) * (P.fresnel * 0.14) * (0.3 + 0.7 * (dirPrimary + dirBounce));
+
+        const al = clamp((rimLight + glareLight + fres) * edgeAA, 0, 0.72);
+        const si = (sy * SW + sx) * 4;
+        spec[si] = spec[si + 1] = spec[si + 2] = 255;
+        spec[si + 3] = Math.round(al * 255);
+      }
+    }
+
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
@@ -1192,11 +1304,19 @@
     }
     ctx.putImageData(img, 0, 0);
     const dispURL = cv.toDataURL();
-    ctx.putImageData(new ImageData(spec, W, H), 0, 0);
-    const specURL = cv.toDataURL();
     ctx.putImageData(new ImageData(shade, W, H), 0, 0);
     const shadeURL = cv.toDataURL();
-    return { W, H, dispURL, specURL, shadeURL, scale: (maxD * 2 * 255) / 254 };
+
+    const scv = document.createElement('canvas');
+    scv.width = SW; scv.height = SH;
+    scv.getContext('2d').putImageData(new ImageData(spec, SW, SH), 0, 0);
+    const specURL = scv.toDataURL();
+    const out = { W, H, dispURL, specURL, shadeURL, scale: (maxD * 2 * 255) / 254 };
+    if (cacheKey) {
+      if (MAP_CACHE.size >= 80) MAP_CACHE.delete(MAP_CACHE.keys().next().value);
+      MAP_CACHE.set(cacheKey, out);
+    }
+    return out;
   }
 
   let svgHost = null, filterSeq = 0;
@@ -1222,14 +1342,25 @@
       this._ro = new ResizeObserver((entries) => entries.forEach((e) => { const it = this.items.find((i) => i.el === e.target); if (it) this._schedule(it); }));
       this.tabbars = [];
       this._last = performance.now();
+      this._raf = 0;
       this._tick = (now) => {
-        this._raf = requestAnimationFrame(this._tick);
+        this._raf = 0;
+        if (this._destroyed || document.hidden) return;
         const dt = Math.min(0.05, Math.max(0.001, (now - this._last) / 1000));
         this._last = now;
-        for (const it of this.items) if (it.motion && it.motion.busy) it.motion.step(dt, true);
-        for (const tb of this.tabbars) if (tb.busy) this._stepTab(tb, dt);
+        let active = false;
+        for (const it of this.items) if (it.motion && it.motion.busy) { it.motion.step(dt, true); active = true; }
+        for (const tb of this.tabbars) if (tb.busy) { this._stepTab(tb, dt); active = true; }
+        if (active && !this._destroyed) this._raf = requestAnimationFrame(this._tick);
       };
-      this._raf = requestAnimationFrame(this._tick);
+      this._wake = () => {
+        if (this._destroyed || this._raf || document.hidden) return;
+        this._last = performance.now();
+        this._raf = requestAnimationFrame(this._tick);
+      };
+      window.addEventListener('pointerdown', this._wake, { passive: true, capture: true });
+      window.addEventListener('pointerup', this._wake, { passive: true, capture: true });
+      window.addEventListener('click', this._wake, { passive: true, capture: true });
     }
     _schedule(it) { clearTimeout(it.timer); it.timer = setTimeout(() => this._apply(it), 40); }
     add(target, o) {
@@ -1272,11 +1403,19 @@
       const tone = it.o.tone || pageTone(el);
       setTone(el, tone);
       const veil = tone === 'light' ? `rgba(255,255,255,${P.veil * 1.2})` : `rgba(0,0,0,${P.veil * 1.4})`;
-      const tint = P.tintA > 0 ? (() => { const c = hexRGB(P.tint).map((v) => Math.round(v * 255)); return `rgba(${c[0]},${c[1]},${c[2]},${P.tintA * 0.6})`; })() : null;
-      el.style.setProperty('background', tint ? `linear-gradient(${tint},${tint}), ${veil}` : veil, 'important');
-      el.style.setProperty('background-image', tint ? `linear-gradient(${tint},${tint})` : 'none', 'important');
+      const tint = P.tintA > 0 ? (() => { const c = hexRGB(P.tint).map((v) => Math.round(v * 255)); return `rgba(${c[0]},${c[1]},${c[2]},${P.tintA >= 0.5 ? Math.min(0.92, P.tintA) : P.tintA * 0.6})`; })() : null;
+      if (tint && P.tintA >= 0.5) {
+        el.style.setProperty('background', tint, 'important');
+        el.style.setProperty('background-image', 'none', 'important');
+      } else {
+        el.style.setProperty('background', tint ? `linear-gradient(${tint},${tint}), ${veil}` : veil, 'important');
+        el.style.setProperty('background-image', tint ? `linear-gradient(${tint},${tint})` : 'none', 'important');
+      }
       el.style.setProperty('border-color', 'transparent', 'important');
-      el.style.setProperty('box-shadow', `0 ${P.shadowY}px ${P.shadowR}px rgba(0,0,0,${P.shadowA}), 0 0 0 0.5px rgba(255,255,255,${tone === 'dark' ? 0.16 : 0.42})`, 'important');
+      const hiRim = tone === 'dark'
+        ? 'inset 0 0.5px 0 rgba(255,255,255,0.13), 0 0 0 0.5px rgba(255,255,255,0.065)'
+        : 'inset 0 0.5px 0 rgba(255,255,255,0.68), 0 0 0 0.5px rgba(0,0,0,0.065)';
+      el.style.setProperty('box-shadow', `0 ${P.shadowY}px ${P.shadowR}px rgba(0,0,0,${P.shadowA}), ${hiRim}`, 'important');
       if (!isChromium) {
         const f = `blur(${Math.max(P.frost, 2)}px) saturate(${P.sat}) brightness(${P.bright})`;
         el.style.setProperty('backdrop-filter', f, 'important');
@@ -1289,7 +1428,7 @@
       const key = [Math.round(w), Math.round(h), Math.round(r), P.ior, P.thickness, P.bezel, P.base, P.refr, P.profile, P.lightAngle, P.rimI, P.rimW, P.rimFar, P.glareI, P.glareR, P.glareConv, P.glareFar, P.cornerN, P.fresnel, P.contact, P.shadowR, P.shadowA, P.noInvert].join('|');
       if (it.key !== key) {
         it.key = key;
-        it.maps = bakeMaps(w, h, r, P);
+        it.maps = bakeMaps(w, h, r, P, key);
       }
       const m = it.maps;
       if (it.filter) it.filter.remove();
@@ -1313,10 +1452,14 @@
       svgEl('feColorMatrix', { in: 'refr', type: 'saturate', values: P.sat, result: 'sat' }, f);
       const ct = svgEl('feComponentTransfer', { in: 'sat', result: 'lit' }, f);
       ['feFuncR', 'feFuncG', 'feFuncB'].forEach((fn) => svgEl(fn, { type: 'linear', slope: P.bright }, ct));
-      svgEl('feImage', { href: m.shadeURL, x: 0, y: 0, width: m.W, height: m.H, preserveAspectRatio: 'none', result: 'shade' }, f);
-      svgEl('feComposite', { in: 'shade', in2: 'lit', operator: 'over', result: 'shaded' }, f);
-      svgEl('feImage', { href: m.specURL, x: 0, y: 0, width: m.W, height: m.H, preserveAspectRatio: 'none', result: 'spec' }, f);
-      svgEl('feComposite', { in: 'spec', in2: 'shaded', operator: 'over' }, f);
+      if (P.contact > 0.001) {
+        svgEl('feImage', { href: m.shadeURL, x: 0, y: 0, width: m.W, height: m.H, preserveAspectRatio: 'none', result: 'shade' }, f);
+        svgEl('feComposite', { in: 'shade', in2: 'lit', operator: 'over', result: 'shaded' }, f);
+      }
+      if (P.rimI > 0.001 || P.glareI > 0.001) {
+        svgEl('feImage', { href: m.specURL, x: 0, y: 0, width: m.W, height: m.H, preserveAspectRatio: 'none', result: 'spec' }, f);
+        svgEl('feComposite', { in: 'spec', in2: P.contact > 0.001 ? 'shaded' : 'lit', operator: 'over' }, f);
+      }
       el.style.setProperty('backdrop-filter', `url(#${it.id})`, 'important');
       el.style.setProperty('-webkit-backdrop-filter', `url(#${it.id})`, 'important');
     }
@@ -1332,37 +1475,40 @@
         prev.forEach((t) => { t.destroy(); if (t.drop) { this.remove(t.drop); t.drop.remove(); } });
         this.tabbars = this.tabbars.filter((t) => t.bar !== bar);
       }
-      if (!this.items.some((i) => i.el === bar)) this.add(bar, Object.assign({ role: 'tabbar', interactive: false }, (o && o.glass) || {}));
+      if (!(o && o.noGlassBar) && !this.items.some((i) => i.el === bar)) this.add(bar, Object.assign({ role: 'tabbar', interactive: false }, (o && o.glass) || {}));
       const it = this.items.find((i) => i.el === bar);
       if (it && it.motion) { it.motion.destroy(); it.motion = null; }
       const tb = new TabBar(bar, o, this);
       // the droplet: a glass element above the items, so it magnifies the icons beneath it
+      const dropR = (o && o.pillRadius != null) ? (o.pillRadius + 'px') : '999px';
       const drop = (tb.drop = document.createElement('div'));
       drop.className = 'lg-tab-drop';
       drop.setAttribute('aria-hidden', 'true');
-      drop.style.cssText = 'position:absolute;left:0;top:0;z-index:2;pointer-events:none;border-radius:999px;opacity:0;';
+      drop.style.cssText = `position:absolute;left:0;top:0;z-index:2;pointer-events:none;border-radius:${dropR};opacity:0;`;
       bar.appendChild(drop);
       tb.dropSize = null;
       this.tabbars.push(tb);
+      if (this._wake) this._wake();
       return tb;
     }
     _stepTab(tb, dt) {
       const g = tb.step(dt);
-      const pw = g.w - 18 * clamp(tb.lift.v, 0, 1.25), ph = g.br.height - 8;
-      const W = Math.round(Math.max(pw, ph) + 18), H = Math.round(g.br.height + 16);
+      const W = g.vertical ? Math.round(g.pw + 10) : Math.round(Math.max(g.pw, g.ph) + 14);
+      const H = g.vertical ? Math.round(g.ph + 12) : Math.round(g.br.height + 12);
+      const dropRadius = (tb.o && tb.o.pillRadius != null) ? tb.o.pillRadius : (H / 2);
       if (!tb.dropSize || tb.dropSize[0] !== W || tb.dropSize[1] !== H) {
         tb.dropSize = [W, H];
         tb.drop.style.width = W + 'px';
         tb.drop.style.height = H + 'px';
         const ex = this.items.find((i) => i.el === tb.drop);
         if (ex) this._apply(ex);
-        else this.add(tb.drop, { interactive: false, frost: 0, veil: 0.01, shadowA: 0.12, shadowR: 14, shadowY: 4, radius: H / 2, tone: tb.bar.dataset.lgTone || pageTone(tb.bar) });
+        else this.add(tb.drop, { interactive: false, frost: 0, veil: 0.01, shadowA: 0.12, shadowR: 14, shadowY: 4, radius: dropRadius, tone: tb.bar.dataset.lgTone || pageTone(tb.bar) });
       }
       const su = g.w / W, sv = g.h / H;
       const j = g.jelly;
       const st = 1 + j.s, sq = 1 / Math.sqrt(st);
       tb.drop.style.translate = (g.x - W / 2) + 'px ' + (g.y - H / 2) + 'px';
-      tb.drop.style.scale = (su * st) + ' ' + (sv * sq);
+      tb.drop.style.scale = g.vertical ? ((su * sq) + ' ' + (sv * st)) : ((su * st) + ' ' + (sv * sq));
       tb.drop.style.opacity = sstep(0, 0.3, g.lift).toFixed(3);
     }
     remove(target) {
@@ -1385,6 +1531,11 @@
       this._destroyed = true;
       cancelAnimationFrame(this._raf);
       this._raf = 0;
+      if (this._wake) {
+        window.removeEventListener('pointerdown', this._wake, { capture: true });
+        window.removeEventListener('pointerup', this._wake, { capture: true });
+        window.removeEventListener('click', this._wake, { capture: true });
+      }
       this.tabbars.forEach((t) => { t.destroy(); t.drop.remove(); });
       this.tabbars = [];
       this.remove(this.items.map((i) => i.el));

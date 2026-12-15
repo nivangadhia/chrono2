@@ -118,15 +118,17 @@
     }
 
     if (theme === 'new-year') {
+      const starSvg = '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M8 1l1.9 4.6 5 .4-3.8 3.3 1.2 4.9L8 11.6 3.7 14.2l1.2-4.9L1.1 6l5-.4L8 1Z"/></svg>';
+      const sparkSvg = '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M8 1l1.6 5.4L15 8l-5.4 1.6L8 15l-1.6-5.4L1 8l5.4-1.6L8 1Z"/></svg>';
       return `
         <div class="nye-marquee-bar" aria-hidden="true">
-          <span>★</span>
+          <span>${starSvg}</span>
           <span>TIMES SQUARE MIDNIGHT GALA</span>
-          <span>✦</span>
+          <span>${sparkSvg}</span>
           <span id="nye-live-countdown">${getNewYearCountdown()}</span>
-          <span>✦</span>
+          <span>${sparkSvg}</span>
           <span>TAP ANYWHERE FOR FIREWORKS</span>
-          <span>★</span>
+          <span>${starSvg}</span>
         </div>
       `;
     }
@@ -429,7 +431,72 @@
       fxCtx.globalAlpha = Math.max(0, p.alpha);
       fxCtx.translate(p.x, p.y);
       fxCtx.rotate(p.rot);
-      if (p.glyph) {
+      if (p.shape === 'snowflake') {
+        fxCtx.strokeStyle = p.color;
+        fxCtx.lineWidth = 1.6;
+        fxCtx.lineCap = 'round';
+        const r = p.size * 0.55;
+        fxCtx.beginPath();
+        for (let k = 0; k < 3; k += 1) {
+          const ang = (Math.PI / 3) * k;
+          fxCtx.moveTo(Math.cos(ang) * -r, Math.sin(ang) * -r);
+          fxCtx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+        }
+        fxCtx.stroke();
+      } else if (p.shape === 'spark') {
+        fxCtx.fillStyle = p.color;
+        const r = p.size * 0.6;
+        fxCtx.beginPath();
+        fxCtx.moveTo(0, -r); fxCtx.quadraticCurveTo(0, 0, r, 0);
+        fxCtx.quadraticCurveTo(0, 0, 0, r); fxCtx.quadraticCurveTo(0, 0, -r, 0);
+        fxCtx.quadraticCurveTo(0, 0, 0, -r);
+        fxCtx.fill();
+      } else if (p.shape === 'star') {
+        fxCtx.fillStyle = p.color;
+        const r = p.size * 0.55;
+        fxCtx.beginPath();
+        for (let k = 0; k < 10; k += 1) {
+          const rad = k % 2 === 0 ? r : r * 0.44;
+          const ang = (Math.PI / 5) * k - Math.PI / 2;
+          if (k === 0) fxCtx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          else fxCtx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        fxCtx.closePath();
+        fxCtx.fill();
+      } else if (p.shape === 'tree') {
+        fxCtx.fillStyle = p.color;
+        const r = p.size * 0.55;
+        fxCtx.beginPath();
+        fxCtx.moveTo(0, -r); fxCtx.lineTo(r * 0.8, r * 0.7); fxCtx.lineTo(-r * 0.8, r * 0.7);
+        fxCtx.closePath();
+        fxCtx.fill();
+      } else if (p.shape === 'flame') {
+        fxCtx.fillStyle = p.color;
+        const r = p.size * 0.55;
+        fxCtx.beginPath();
+        fxCtx.moveTo(0, -r);
+        fxCtx.bezierCurveTo(r * 0.8, -r * 0.1, r * 0.7, r * 0.9, 0, r);
+        fxCtx.bezierCurveTo(-r * 0.7, r * 0.9, -r * 0.8, -r * 0.1, 0, -r);
+        fxCtx.fill();
+      } else if (p.shape === 'bat') {
+        fxCtx.fillStyle = p.color;
+        const r = p.size * 0.65;
+        fxCtx.beginPath();
+        fxCtx.moveTo(0, -r * 0.15);
+        fxCtx.quadraticCurveTo(-r * 0.5, -r * 0.7, -r, 0);
+        fxCtx.quadraticCurveTo(-r * 0.4, r * 0.2, 0, r * 0.35);
+        fxCtx.quadraticCurveTo(r * 0.4, r * 0.2, r, 0);
+        fxCtx.quadraticCurveTo(r * 0.5, -r * 0.7, 0, -r * 0.15);
+        fxCtx.fill();
+      } else if (p.shape === 'leaf') {
+        fxCtx.fillStyle = p.color;
+        const r = p.size * 0.55;
+        fxCtx.beginPath();
+        fxCtx.moveTo(0, -r);
+        fxCtx.quadraticCurveTo(r * 0.8, -r * 0.2, 0, r);
+        fxCtx.quadraticCurveTo(-r * 0.8, -r * 0.2, 0, -r);
+        fxCtx.fill();
+      } else if (p.glyph) {
         fxCtx.font = `${p.size}px ui-monospace, sans-serif`;
         fxCtx.fillStyle = p.color;
         fxCtx.fillText(p.glyph, -p.size / 2, p.size / 2);
@@ -740,20 +807,338 @@
   }
 
   /* ------------------------------------------------------------------------
-     6. Real window.LiquidGlass Physics Integration (Light & Dark Adaptive!)
+     6. v83 Liquid Glass Visuals (window.LiquidGlass DOM Engine, 0% idle CPU)
+        + Universal Kept Features (Searchable Dropdowns, Chime Slider, Search Clear)
      ------------------------------------------------------------------------ */
+  let openDropdownCleanup = null;
+  function closeOpenDropdown() {
+    if (openDropdownCleanup) { openDropdownCleanup(); openDropdownCleanup = null; }
+  }
+
+  function enhanceSearchableDropdowns() {
+    document.querySelectorAll('select.planner-select, select.input').forEach((sel) => {
+      if (sel.dataset.lgSelectEnhanced === '1') {
+        if (sel._lgSyncLabel) sel._lgSyncLabel();
+        return;
+      }
+      sel.dataset.lgSelectEnhanced = '1';
+      sel.classList.add('lg-native-select-hidden');
+
+      const wrap = document.createElement('div');
+      wrap.className = 'lg-dropdown-wrap';
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'lg-dropdown-trigger';
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.innerHTML = `<span class="lg-dropdown-value"></span><svg class="lg-dropdown-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l3-3 3 3M5 10l3 3 3-3"/></svg>`;
+      wrap.appendChild(trigger);
+
+      const syncLabel = () => {
+        const opt = sel.options[sel.selectedIndex];
+        const span = trigger.querySelector('.lg-dropdown-value');
+        if (span) span.textContent = opt ? opt.textContent : '';
+      };
+      sel._lgSyncLabel = syncLabel;
+      syncLabel();
+      sel.addEventListener('change', syncLabel);
+
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isAlreadyOpen = trigger.getAttribute('aria-expanded') === 'true';
+        closeOpenDropdown();
+        if (isAlreadyOpen) return;
+
+        const pop = document.createElement('div');
+        pop.className = 'lg-dropdown-popover';
+        pop.setAttribute('role', 'listbox');
+
+        const opts = Array.from(sel.options).map((o, idx) => ({
+          value: o.value,
+          label: o.textContent.trim(),
+          selected: idx === sel.selectedIndex
+        }));
+
+        pop.innerHTML = `
+          <div class="lg-dropdown-search-wrap">
+            <input type="search" class="lg-dropdown-search" placeholder="Type to filter..." autocomplete="off" aria-label="Filter options">
+          </div>
+          <div class="lg-dropdown-list"></div>
+        `;
+        document.body.appendChild(pop);
+
+        const listEl = pop.querySelector('.lg-dropdown-list');
+        const searchEl = pop.querySelector('.lg-dropdown-search');
+        let highlightIdx = Math.max(0, opts.findIndex((o) => o.selected));
+
+        const renderList = (query) => {
+          const q = (query || '').trim().toLowerCase();
+          const filtered = q ? opts.filter((o) => o.label.toLowerCase().includes(q)) : opts;
+          if (!filtered.length) {
+            listEl.innerHTML = `<div class="lg-dropdown-empty">No matching options</div>`;
+            return;
+          }
+          listEl.innerHTML = filtered.map((o) => `
+            <button type="button" class="lg-dropdown-option${o.selected ? ' is-active' : ''}" role="option" aria-selected="${o.selected}" data-val="${o.value.replace(/"/g, '&quot;')}">
+              <span class="lg-dropdown-opt-label">${o.label.replace(/</g, '&lt;')}</span>
+              ${o.selected ? '<span class="lg-dropdown-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3.1 3.2 6.5-7"/></svg></span>' : ''}
+            </button>
+          `).join('');
+        };
+        renderList('');
+
+        const tr = trigger.getBoundingClientRect();
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const popW = Math.min(vw - 24, Math.max(tr.width, 220));
+        pop.style.width = `${Math.round(popW)}px`;
+        pop.style.left = `${Math.round(Math.max(12, Math.min(tr.left, vw - popW - 12)))}px`;
+        const estH = Math.min(320, opts.length * 40 + 62);
+        const spaceBelow = vh - tr.bottom - 14;
+        if (spaceBelow < estH && tr.top > spaceBelow) {
+          pop.style.bottom = `${Math.round(vh - tr.top + 6)}px`;
+          pop.style.maxHeight = `${Math.max(160, Math.round(tr.top - 18))}px`;
+        } else {
+          pop.style.top = `${Math.round(tr.bottom + 6)}px`;
+          pop.style.maxHeight = `${Math.max(160, Math.round(spaceBelow))}px`;
+        }
+
+        trigger.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(() => searchEl.focus({ preventScroll: true }));
+
+        const pickValue = (val) => {
+          sel.value = val;
+          syncLabel();
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          closeOpenDropdown();
+          trigger.focus({ preventScroll: true });
+        };
+
+        searchEl.addEventListener('input', () => renderList(searchEl.value));
+        searchEl.addEventListener('keydown', (ev) => {
+          const visible = Array.from(listEl.querySelectorAll('.lg-dropdown-option'));
+          if (ev.key === 'Escape') { ev.preventDefault(); closeOpenDropdown(); trigger.focus(); }
+          else if (ev.key === 'ArrowDown' && visible.length) {
+            ev.preventDefault();
+            highlightIdx = (highlightIdx + 1) % visible.length;
+            visible.forEach((b, i) => b.classList.toggle('is-active', i === highlightIdx));
+            visible[highlightIdx].scrollIntoView({ block: 'nearest' });
+          } else if (ev.key === 'ArrowUp' && visible.length) {
+            ev.preventDefault();
+            highlightIdx = (highlightIdx - 1 + visible.length) % visible.length;
+            visible.forEach((b, i) => b.classList.toggle('is-active', i === highlightIdx));
+            visible[highlightIdx].scrollIntoView({ block: 'nearest' });
+          } else if (ev.key === 'Enter' && visible.length) {
+            ev.preventDefault();
+            const chosen = visible[Math.min(highlightIdx, visible.length - 1)] || visible[0];
+            if (chosen) pickValue(chosen.dataset.val);
+          }
+        });
+        listEl.addEventListener('click', (ev) => {
+          const optBtn = ev.target.closest('.lg-dropdown-option');
+          if (optBtn) pickValue(optBtn.dataset.val);
+        });
+        const onOutside = (ev) => { if (!pop.contains(ev.target) && !trigger.contains(ev.target)) closeOpenDropdown(); };
+        const onResize = () => closeOpenDropdown();
+        setTimeout(() => {
+          document.addEventListener('pointerdown', onOutside, true);
+          window.addEventListener('resize', onResize);
+        }, 0);
+        openDropdownCleanup = () => {
+          document.removeEventListener('pointerdown', onOutside, true);
+          window.removeEventListener('resize', onResize);
+          pop.remove();
+          trigger.setAttribute('aria-expanded', 'false');
+        };
+      });
+    });
+  }
+
+  function enhanceChimeSliders() {
+    document.querySelectorAll('.liquid-slider').forEach((slider) => {
+      const thumb = slider.querySelector('.liquid-slider-thumb');
+      const fill = slider.querySelector('.liquid-slider-fill');
+      const input = slider.querySelector('input[type="range"]');
+      if (!thumb || !fill || !input) return;
+      let lastX = null;
+      let jellyTimer = null;
+      const sync = () => {
+        const min = parseFloat(input.min || '0');
+        const max = parseFloat(input.max || '100');
+        const val = parseFloat(input.value || '50');
+        const pct = Math.max(0, Math.min(100, ((val - min) / Math.max(0.001, max - min)) * 100));
+        fill.style.width = `${pct}%`;
+        const w = slider.clientWidth || 190;
+        const tw = thumb.offsetWidth || 44;
+        const left = Math.round((pct / 100) * Math.max(0, w - tw));
+        thumb.style.left = `${left}px`;
+        if (lastX !== null && slider.classList.contains('is-dragging')) {
+          const v = Math.min(0.16, Math.abs(left - lastX) / 36);
+          const sx = (1.12 + v).toFixed(3);
+          const sy = (1.04 / Math.sqrt(1 + v * 0.7)).toFixed(3);
+          thumb.style.transform = `scale(${sx}, ${sy})`;
+          clearTimeout(jellyTimer);
+          jellyTimer = setTimeout(() => {
+            if (slider.classList.contains('is-dragging')) thumb.style.transform = 'scale(1.12, 1.06)';
+          }, 70);
+        }
+        lastX = left;
+        slider.setAttribute('aria-valuenow', String(val));
+      };
+      if (!slider.dataset.lgSliderWired) {
+        slider.dataset.lgSliderWired = '1';
+        input.addEventListener('input', sync);
+        window.addEventListener('resize', sync);
+        input.addEventListener('pointerdown', () => {
+          slider.classList.add('is-dragging');
+          thumb.style.transform = 'scale(1.12, 1.06)';
+          const onUp = () => {
+            slider.classList.remove('is-dragging');
+            thumb.style.transform = 'scale(1)';
+          };
+          window.addEventListener('pointerup', onUp, { once: true, passive: true });
+          window.addEventListener('pointercancel', onUp, { once: true, passive: true });
+        }, { passive: true });
+      }
+      sync();
+    });
+  }
+
+  function enhanceTogglesBase() {
+    document.querySelectorAll('label.switch').forEach((sw) => {
+      let thumb = sw.querySelector('.lg-switch-thumb');
+      if (!thumb) {
+        thumb = document.createElement('span');
+        thumb.className = 'lg-switch-thumb';
+        thumb.setAttribute('aria-hidden', 'true');
+        sw.appendChild(thumb);
+      }
+      if (!sw.dataset.lgSwitchPress) {
+        sw.dataset.lgSwitchPress = '1';
+        let suppressClick = false;
+        sw.addEventListener('click', (ev) => {
+          if (suppressClick) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            suppressClick = false;
+          }
+        }, true);
+
+        sw.addEventListener('pointerdown', (e) => {
+          if (e.button) return;
+          const input = sw.querySelector('input[type="checkbox"]');
+          if (!input || input.disabled) return;
+          const maxTravel = 22; // 66px track - 38px thumb - 6px inset
+          const wasChecked = input.checked;
+          const baseX = wasChecked ? maxTravel : 0;
+          const startX = e.clientX;
+          let lastX = baseX;
+          let curX = baseX;
+          let dragging = false;
+
+          try { sw.setPointerCapture(e.pointerId); } catch (_) {}
+          sw.classList.add('is-pressed');
+
+          const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            if (!dragging && Math.abs(dx) > 4) {
+              dragging = true;
+              sw.classList.add('is-dragging');
+              thumb.style.transition = 'none';
+            }
+            if (!dragging) return;
+            curX = Math.max(0, Math.min(maxTravel, baseX + dx));
+            const vel = Math.min(0.14, Math.abs(curX - lastX) / 30);
+            lastX = curX;
+            const sx = (1.26 + vel).toFixed(3);
+            const sy = (1.24 / Math.sqrt(1 + vel * 0.5)).toFixed(3);
+            thumb.style.transform = `translate3d(${curX.toFixed(1)}px, 0, 0) scale(${sx}, ${sy})`;
+            const previewOn = curX >= maxTravel * 0.5;
+            sw.classList.toggle('is-drag-on', previewOn);
+            sw.classList.toggle('is-drag-off', !previewOn);
+          };
+
+          const onUp = (ev) => {
+            try { sw.releasePointerCapture(ev.pointerId); } catch (_) {}
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            sw.classList.remove('is-pressed', 'is-dragging', 'is-drag-on', 'is-drag-off');
+            thumb.style.transition = '';
+            thumb.style.transform = '';
+            if (dragging) {
+              suppressClick = true;
+              setTimeout(() => { suppressClick = false; }, 60);
+              const nextChecked = curX >= maxTravel * 0.5;
+              if (nextChecked !== wasChecked) {
+                input.checked = nextChecked;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+            }
+          };
+
+          window.addEventListener('pointermove', onMove, { passive: true });
+          window.addEventListener('pointerup', onUp, { passive: true });
+          window.addEventListener('pointercancel', onUp, { passive: true });
+        }, { passive: true });
+      }
+    });
+  }
+
+  function enhanceSearchClear() {
+    document.querySelectorAll('.search-field').forEach((field) => {
+      const input = field.querySelector('input');
+      if (!input) return;
+      let clearBtn = field.querySelector('.lg-search-clear');
+      if (!clearBtn) {
+        clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'lg-search-clear';
+        clearBtn.setAttribute('aria-label', 'Clear search');
+        clearBtn.textContent = '×';
+        field.appendChild(clearBtn);
+        clearBtn.addEventListener('click', () => {
+          input.value = '';
+          field.classList.remove('has-value');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.focus();
+        });
+      }
+      const syncVal = () => field.classList.toggle('has-value', input.value.length > 0);
+      syncVal();
+      if (!field.dataset.lgSearchWired) {
+        field.dataset.lgSearchWired = '1';
+        input.addEventListener('input', syncVal);
+      }
+    });
+  }
+
   function destroyLiquidGlass() {
-    clearTimeout(lgSyncTimer);
+    cancelAnimationFrame(lgSyncTimer);
+    closeOpenDropdown();
     lgTabController = null;
     if (lgEngine) {
       try { lgEngine.destroy(); } catch (_) {}
       lgEngine = null;
     }
-    const tabbar = document.getElementById('mobile-tab-bar');
-    if (tabbar) delete tabbar.dataset.lgWired;
+    document.querySelectorAll('[data-lg-wired]').forEach((el) => {
+      delete el.dataset.lgWired;
+      delete el.dataset.lgAxis;
+      delete el._lgCtrl;
+    });
+  }
+
+  function syncUniversalEnhancements() {
+    enhanceSearchableDropdowns();
+    enhanceChimeSliders();
+    enhanceTogglesBase();
+    enhanceSearchClear();
   }
 
   function syncLiquidGlassElements() {
+    syncUniversalEnhancements();
     if (activeTheme !== 'liquid-glass' || !window.LiquidGlass) return;
     const tone = activeMode === 'light' ? 'light' : 'dark';
     const isDark = tone === 'dark';
@@ -764,17 +1149,17 @@
           engine: 'dom',
           params: {
             ior: 1.52,
-            refr: 1.48,
+            refr: 1.55,
             frost: isDark ? 1.0 : 0.8,
-            disp: 0.22,
+            disp: 0.24,
             dispN: 10,
-            rimI: isDark ? 1.0 : 0.96,
-            glareI: isDark ? 0.88 : 0.78,
-            fresnel: 0.64,
+            rimI: 0.72,
+            glareI: 0.65,
+            fresnel: 0.45,
             sat: 1.45,
             bright: isDark ? 1.06 : 1.03,
             contact: isDark ? 0.85 : 1.15,
-            shadowA: isDark ? 0.34 : 0.16,
+            shadowA: isDark ? 0.38 : 0.18,
             shadowR: 24,
             shadowY: 8,
             veil: isDark ? 0.08 : 0.12
@@ -787,9 +1172,9 @@
     }
 
     try {
-      // Prune detached DOM nodes from previous views to keep filters clean & fast
-      if (lgEngine.items && lgEngine.items.length) {
-        const detached = lgEngine.items.filter(it => !document.body.contains(it.el)).map(it => it.el);
+      const liveItems = (lgEngine._engine && lgEngine._engine.items) || [];
+      if (liveItems.length) {
+        const detached = liveItems.filter(it => !document.body.contains(it.el)).map(it => it.el);
         if (detached.length) lgEngine.remove(detached);
       }
 
@@ -802,132 +1187,201 @@
         lgEngine.add(el, opts);
       };
 
-      // 1. Floating Chrome: Topbar & Sidebar (deep curved Snell bezel + visible chromatic edge)
-      addGlass(document.querySelector('.topbar'), {
-        role: 'navbar',
+      // Exact v83 TABBAR_GLASS recipe (locked 60fps + real Snell refraction & prism!)
+      const TABBAR_GLASS = {
         surface: 'gradient',
-        interactive: false,
         tone,
         bezel: 26,
         thickness: 44,
-        refr: 1.52,
-        frost: isDark ? 1.1 : 0.9,
+        refr: 1.55,
+        frost: isDark ? 1.0 : 0.8,
         veil: isDark ? 0.08 : 0.12,
         disp: 0.24,
-        dispN: 10,
-        shadowA: isDark ? 0.34 : 0.16
-      });
+        dispN: 3,
+        rimI: 0.72,
+        glareI: 0.65,
+        fresnel: 0.45,
+        shadowA: isDark ? 0.38 : 0.18,
+        shadowR: 24,
+        shadowY: 8
+      };
 
-      addGlass(document.querySelector('.sidebar'), {
-        role: 'sidebar',
-        surface: 'gradient',
+      // 1. Floating Overlay Bar: Topbar ONLY (Sidebar stays a crisp solid/translucent surface for 60fps scroll;
+      //    its interactive vertical nav droplet & footer icon buttons still get full Liquid Glass!)
+      addGlass(document.querySelector('.topbar'), Object.assign({
+        role: 'navbar',
         interactive: false,
-        tone,
-        bezel: 28,
-        thickness: 46,
-        refr: 1.42,
-        frost: isDark ? 1.8 : 1.4,
-        veil: isDark ? 0.10 : 0.14,
-        disp: 0.18,
-        dispN: 9,
-        shadowA: isDark ? 0.32 : 0.14
-      });
+        disp: 0,
+        dispN: 1
+      }, TABBAR_GLASS, { disp: 0, dispN: 1 }));
 
-      // 2. Mobile Floating Capsule Tab Bar (with real optical sliding lens droplet!)
-      const tabbar = document.getElementById('mobile-tab-bar');
-      if (tabbar && getComputedStyle(tabbar).display !== 'none') {
-        const tabs = Array.from(tabbar.querySelectorAll('.mobile-tab'));
-        const activeIdx = Math.max(0, tabs.findIndex(t => t.classList.contains('is-active')));
-        if (!tabbar.dataset.lgWired) {
-          tabbar.dataset.lgWired = '1';
-          lgTabController = lgEngine.tabbar(tabbar, {
-            items: '.mobile-tab',
+      // Helper: wire the EXACT mobile-tab-bar jelly-droplet liquid controller onto ANY horizontal OR vertical tab bar!
+      const wireLiquidTabbar = (barEl, itemSel, onPick, opts) => {
+        if (!barEl || getComputedStyle(barEl).display === 'none') return;
+        const items = Array.from(barEl.querySelectorAll(itemSel));
+        if (items.length < 2) return;
+        const curHash = window.location.hash || '#/today';
+        const hashIdx = items.findIndex(t => t.getAttribute('href') === curHash);
+        const domIdx = items.findIndex(t => t.classList.contains('is-active') || t.getAttribute('aria-pressed') === 'true');
+        const activeIdx = Math.max(0, hashIdx >= 0 ? hashIdx : domIdx);
+        const axis = (opts && opts.axis) || 'x';
+        // Re-wire cleanly if layout axis changed (e.g. Settings nav switching between vertical desktop & horizontal mobile)
+        if (barEl.dataset.lgWired && barEl.dataset.lgAxis !== axis) {
+          delete barEl.dataset.lgWired;
+          delete barEl._lgCtrl;
+        }
+        if (!barEl.dataset.lgWired) {
+          barEl.dataset.lgWired = '1';
+          barEl.dataset.lgAxis = axis;
+          barEl._lgCtrl = lgEngine.tabbar(barEl, Object.assign({
+            items: itemSel,
             selected: activeIdx,
-            glass: {
-              surface: 'gradient',
-              tone,
-              bezel: 26,
-              thickness: 44,
-              refr: 1.55,
-              frost: isDark ? 1.0 : 0.8,
-              veil: isDark ? 0.08 : 0.12,
-              disp: 0.24,
-              dispN: 10,
-              shadowA: isDark ? 0.38 : 0.18
-            },
+            axis,
+            jelly: 0.72,
+            pillRadius: 999,
+            glass: Object.assign({}, TABBAR_GLASS),
             onChange: (idx) => {
-              const items = tabbar.querySelectorAll('.mobile-tab');
-              const el = items[idx];
-              if (!el) return;
-              const href = el.getAttribute('href');
-              if (href) window.location.hash = href;
-              else el.click();
+              const list = barEl.querySelectorAll(itemSel);
+              const el = list[idx];
+              if (el && onPick) onPick(el, idx);
             }
+          }, opts || {}));
+        } else if (barEl._lgCtrl && barEl._lgCtrl.pid === null) {
+          barEl._lgCtrl.select(activeIdx, barEl._lgCtrl.sel !== activeIdx, true);
+        }
+      };
+
+      // 2. ALL Horizontal Tab Bars & Segmented Controls get the exact fluid mobile-tab-bar liquid droplet!
+      wireLiquidTabbar(document.getElementById('mobile-tab-bar'), '.mobile-tab', (el) => {
+        const href = el.getAttribute('href');
+        if (href) window.location.hash = href;
+        else el.click();
+      }, { axis: 'x', pillRadius: 999 });
+      document.querySelectorAll('.topbar .segmented, #settings-dialog .segmented').forEach((seg) => {
+        wireLiquidTabbar(seg, 'button', (el) => el.click(), { axis: 'x', pillRadius: 999 });
+      });
+      wireLiquidTabbar(document.querySelector('.bus-tabs'), '.bus-tab', (el) => el.click(), { axis: 'x', pillRadius: 999 });
+      wireLiquidTabbar(document.querySelector('.ai-tabs'), '.ai-tab', (el) => el.click(), { axis: 'x', pillRadius: 999 });
+      wireLiquidTabbar(document.querySelector('.week-mobile-tabs'), '.week-mobile-tab', (el) => el.click(), { axis: 'x', pillRadius: 999 });
+      wireLiquidTabbar(document.querySelector('.week-nav'), 'button', (el) => el.click(), { axis: 'x', pillRadius: 999 });
+      wireLiquidTabbar(document.querySelector('.month-nav'), 'button', (el) => el.click(), { axis: 'x', pillRadius: 999 });
+
+      // 2b. VERTICAL Draggable Liquid Glass Tab Bars: Main Sidebar Menu & Settings Sidebar Menu!
+      const primaryNav = document.querySelector('.primary-nav');
+      if (primaryNav && getComputedStyle(primaryNav.closest('.sidebar') || primaryNav).display !== 'none') {
+        wireLiquidTabbar(primaryNav, '.nav-link', (el) => {
+          const href = el.getAttribute('href');
+          if (href) window.location.hash = href;
+          else el.click();
+        }, { axis: 'y', noGlassBar: true, pillRadius: 12, jelly: 0.68 });
+      }
+
+      const settingsDialog = document.getElementById('settings-dialog');
+      const settingsNav = settingsDialog && settingsDialog.open ? settingsDialog.querySelector('.settings-nav') : null;
+      if (settingsNav) {
+        const isMobileDrawer = window.matchMedia('(max-width: 820px), (max-aspect-ratio: 1/1)').matches;
+        const navVisible = !isMobileDrawer || settingsDialog.classList.contains('is-nav-open');
+        if (navVisible) {
+          wireLiquidTabbar(settingsNav, '.settings-nav-link', (el) => {
+            if (el && el.dataset && el.dataset.scrollTo && typeof window.BCA_SCROLL_SETTINGS === 'function') {
+              window.BCA_SCROLL_SETTINGS(el.dataset.scrollTo, { delayClose: isMobileDrawer });
+            } else if (el) {
+              el.click();
+            }
+          }, {
+            axis: 'y',
+            noGlassBar: true,
+            pillRadius: 12,
+            jelly: 0.68
           });
-        } else if (lgTabController && lgTabController.sel !== activeIdx) {
-          lgTabController.select(activeIdx, true);
         }
       }
 
-      // 3. ALL Cards & Glass Containers (true Snell optical bevel + clear translucent glass)
-      const cardSelectors = [
-        '.now-card', '.rail-card', '.stat-card', '.faculty-panel', '.timeline-panel',
-        '.week-grid-wrap', '.week-due-card', '.bus-list-panel', '.bus-detail',
-        '.bus-status', '.faculty-source', '.planner-progress-card', '.planner-group',
-        '.week-mobile-card', '.bus-mobile-starred-card', '.ios-cal-agenda', '.sidebar-timer'
-      ].join(', ');
-      document.querySelectorAll(cardSelectors).forEach((el) => {
-        addGlass(el, {
-          role: 'card',
-          surface: 'gradient',
+      // 3. ALL Toggles: exact lip-bezel (profile: 2 — convex outer rim + concave center zoom-out) Liquid Glass!
+      document.querySelectorAll('label.switch .lg-switch-thumb').forEach((thumb) => {
+        addGlass(thumb, Object.assign({}, TABBAR_GLASS, {
+          role: 'toggle',
           interactive: false,
-          tone,
-          bezel: 24,
-          thickness: 42,
-          refr: 1.42,
-          frost: isDark ? 1.6 : 1.3,
-          veil: isDark ? 0.10 : 0.14,
-          disp: 0.18,
+          profile: 2,
+          bezel: 15,
+          thickness: 34,
+          refr: 1.75,
+          frost: 0,
+          veil: 0.01,
+          disp: 0.16,
           dispN: 9,
-          rimI: 0.95,
-          glareI: 0.78,
-          shadowA: isDark ? 0.30 : 0.14,
-          shadowR: 22,
-          shadowY: 8
-        });
+          rimI: 0.98,
+          glareI: 0.85,
+          fresnel: 0.65,
+          shadowA: 0.24,
+          shadowR: 14,
+          shadowY: 4
+        }));
       });
 
-      // 4. ALL Buttons, Pill Tabs, Filter Chips, Segmented Controls, Search Input & Icon Buttons
-      const pillSelectors = [
-        '.btn', '.filter-chip', '.segmented', '.bus-tabs', '.search-field .input',
-        '.topbar .icon-btn', '.sidebar-tools .icon-btn'
-      ].join(', ');
-      document.querySelectorAll(pillSelectors).forEach((el) => {
-        const isPrimary = el.classList.contains('btn-primary');
-        const isActiveChip = el.classList.contains('filter-chip') && el.classList.contains('is-active');
-        const isInput = el.tagName === 'INPUT';
-        addGlass(el, {
-          role: 'button',
-          surface: 'gradient',
-          interactive: !isInput && !el.classList.contains('segmented') && !el.classList.contains('bus-tabs'),
-          pressScale: 0.04,
-          tone,
-          bezel: 16,
-          thickness: 34,
-          refr: 1.58,
-          frost: isInput ? 1.2 : 0.5,
-          veil: isDark ? 0.06 : 0.10,
-          disp: 0.28,
+      // 4. ALL Sliders (crisp white at rest like toggles; crystal Snell refraction while actively dragged!)
+      document.querySelectorAll('.liquid-slider .liquid-slider-thumb').forEach((thumb) => {
+        addGlass(thumb, Object.assign({}, TABBAR_GLASS, {
+          role: 'toggle',
+          interactive: false,
+          bezel: 14,
+          thickness: 28,
+          frost: 0,
+          veil: 0.01,
+          disp: 0.26,
           dispN: 10,
-          rimI: 1.0,
-          glareI: 0.90,
-          fresnel: 0.68,
-          tint: isPrimary ? '#0a84ff' : isActiveChip ? '#0a84ff' : '#ffffff',
-          tintA: isPrimary ? 0.55 : isActiveChip ? 0.28 : 0,
-          shadowA: isPrimary ? 0.32 : isDark ? 0.24 : 0.12,
-          shadowR: 16,
-          shadowY: 5
-        });
+          refr: 1.6,
+          shadowA: 0.24,
+          shadowR: 14,
+          shadowY: 4
+        }));
+      });
+
+      // 5. EVERY Interactive Button across the site gets calm Liquid Jello physics (<= 8px max expansion!)
+      const fastButtonGlass = Object.assign({}, TABBAR_GLASS, {
+        role: 'button',
+        interactive: true,
+        jelly: 0.52,
+        pressScale: 0.04,
+        bezel: 14,
+        thickness: 26,
+        frost: 0.4,
+        disp: 0,
+        dispN: 1,
+        shadowA: isDark ? 0.22 : 0.12,
+        shadowR: 14,
+        shadowY: 4
+      });
+
+      const buttonSelector = [
+        'button.btn', 'a.btn', '.icon-btn', '.lg-dropdown-trigger', '.filter-chip',
+        '.bus-star', '.planner-mini', '.mobile-sheet-item', '.more-item', '.ios-cal-today-btn',
+        '.quick-action', '.action-btn', '.dialog-close', '.today-action', '.notice-btn', '.course-chip'
+      ].join(', ');
+
+      document.querySelectorAll(buttonSelector).forEach((el) => {
+        // Don't double-wire buttons that are already items inside a liquid tabbar
+        if (el.closest('[data-lg-wired="1"]')) return;
+        const isPrimary = el.classList.contains('btn-primary');
+        const isActive = el.classList.contains('is-active');
+        addGlass(el, Object.assign({}, fastButtonGlass, {
+          disp: isPrimary ? 0.22 : 0,
+          dispN: isPrimary ? 9 : 1,
+          tint: isPrimary ? '#0060df' : isActive ? '#0060df' : '#ffffff',
+          tintA: isPrimary ? (isDark ? 0.72 : 0.88) : isActive ? 0.22 : 0
+        }));
+      });
+
+      // 6. Floating Overlays (Settings dialog, More sheet, Searchable dropdown popovers) — single-pass Snell glass!
+      document.querySelectorAll('dialog.dialog[open], .mobile-more-sheet:not([hidden]), .lg-dropdown-popover').forEach((el) => {
+        addGlass(el, Object.assign({}, TABBAR_GLASS, {
+          role: 'panel',
+          interactive: false,
+          frost: isDark ? 2.2 : 1.8,
+          veil: isDark ? 0.24 : 0.30,
+          disp: 0,
+          dispN: 1
+        }));
       });
     } catch (err) {
       console.warn('[LiquidGlass] sync warning:', err);
@@ -961,38 +1415,49 @@
     });
   }
 
+  function getClickFxMode() {
+    try { return localStorage.getItem('bca_chrono_fx_clicks_v1') || 'full'; } catch (_) { return 'full'; }
+  }
+
   function spawnClickBurst(x, y, theme) {
-    if (REDUCED_MOTION_MQ.matches || !fxCanvas || !fxCtx) return;
+    const mode = getClickFxMode();
+    if (mode === 'off' || REDUCED_MOTION_MQ.matches || !fxCanvas || !fxCtx) return;
     const configs = {
-      christmas: { glyphs: ['❄️', '✨', '🎄', '⭐'], colors: ['#ffffff', '#ffd166', '#e63946'], n: 12 },
-      'new-year': { glyphs: null, colors: ['#f5d061', '#fde68a', '#e11d48', '#38bdf8', '#c084fc'], n: 26 },
-      diwali: { glyphs: ['✨', '🪔'], colors: ['#ffd166', '#ff9f1c', '#ec4899'], n: 16 },
-      halloween: { glyphs: ['🦇', '🎃', '👻', '✨'], colors: ['#ff6b1a', '#a855f7', '#70e000'], n: 12 },
-      thanksgiving: { glyphs: ['🍁', '🍂', '✨'], colors: ['#ea580c', '#f59e0b', '#dc2626'], n: 12 },
-      hacker: { glyphs: ['0', '1', '0xF', 'ｱ', 'ｶ'], colors: ['#00ff66', '#04782c'], n: 12 }
+      christmas: { shapes: ['snowflake', 'spark', 'tree', 'star'], colors: ['#ffffff', '#ffd166', '#22c55e', '#e63946'], n: 12 },
+      'new-year': { shapes: ['spark', 'star', null], colors: ['#f5d061', '#fde68a', '#e11d48', '#38bdf8', '#c084fc'], n: 24 },
+      diwali: { shapes: ['spark', 'flame', 'star'], colors: ['#ffd166', '#ff9f1c', '#ec4899'], n: 16 },
+      halloween: { shapes: ['bat', 'spark', 'star'], colors: ['#ff6b1a', '#a855f7', '#70e000'], n: 12 },
+      thanksgiving: { shapes: ['leaf', 'spark'], colors: ['#ea580c', '#f59e0b', '#dc2626'], n: 12 },
+      hacker: { glyphs: ['0', '1', '0xF', 'A', 'F'], colors: ['#00ff66', '#4dff88'], n: 12 }
     };
     const cfg = configs[theme];
     if (!cfg) return;
+    const count = mode === 'subtle' ? Math.max(3, Math.round(cfg.n * 0.35)) : cfg.n;
+    const speedScale = mode === 'subtle' ? 0.65 : 1;
     if (clickParticles.length > 48) clickParticles.splice(0, clickParticles.length - 48);
-    for (let i = 0; i < cfg.n; i += 1) {
-      const a = (Math.PI * 2 * i) / cfg.n + (Math.random() - 0.5) * 0.3;
-      const sp = 2 + Math.random() * 4.8;
+    for (let i = 0; i < count; i += 1) {
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+      const sp = (2 + Math.random() * 4.8) * speedScale;
+      const shape = cfg.shapes ? cfg.shapes[Math.floor(Math.random() * cfg.shapes.length)] : null;
+      const glyph = cfg.glyphs ? cfg.glyphs[Math.floor(Math.random() * cfg.glyphs.length)] : null;
       clickParticles.push({
-        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, g: 0.14, alpha: 1,
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, g: 0.14, alpha: mode === 'subtle' ? 0.72 : 1,
         decay: 0.026 + Math.random() * 0.015, rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 0.15,
-        size: cfg.glyphs ? (13 + Math.random() * 6) : (2.2 + Math.random() * 2.2),
+        size: ((shape || glyph) ? (12 + Math.random() * 6) : (2.2 + Math.random() * 2.2)) * (mode === 'subtle' ? 0.8 : 1),
         color: cfg.colors[Math.floor(Math.random() * cfg.colors.length)],
-        glyph: cfg.glyphs ? cfg.glyphs[Math.floor(Math.random() * cfg.glyphs.length)] : null
+        shape,
+        glyph
       });
     }
     if (!fxRaf) fxRaf = requestAnimationFrame(runClickFXLoop);
   }
 
   document.addEventListener('pointerdown', e => {
-    if (['christmas', 'new-year', 'diwali', 'halloween', 'thanksgiving', 'hacker'].includes(activeTheme)) {
+    const mode = getClickFxMode();
+    if (mode !== 'off' && ['christmas', 'new-year', 'diwali', 'halloween', 'thanksgiving', 'hacker'].includes(activeTheme)) {
       spawnClickBurst(e.clientX, e.clientY, activeTheme);
     }
-    if (activeTheme === 'pixel' && !REDUCED_MOTION_MQ.matches) {
+    if (mode !== 'off' && activeTheme === 'pixel' && !REDUCED_MOTION_MQ.matches) {
       const host = e.target.closest('button, a.nav-link, a.mobile-tab, .now-card, .rail-card, .planner-row, .week-mobile-card');
       if (host) {
         host.classList.add('m3-ripple-host');
@@ -1012,6 +1477,38 @@
   document.addEventListener('click', e => {
     const vsTab = e.target.closest('[data-vscode-route]');
     if (vsTab) window.location.hash = `#/${vsTab.dataset.vscodeRoute}`;
+    const fxBtn = e.target.closest('[data-fx-click-mode]');
+    if (fxBtn) {
+      const mode = fxBtn.dataset.fxClickMode;
+      try { localStorage.setItem('bca_chrono_fx_clicks_v1', mode); } catch (_) {}
+      const group = fxBtn.closest('[data-fx-clicks-group]');
+      if (group) {
+        group.querySelectorAll('[data-fx-click-mode]').forEach((b) => {
+          const on = b === fxBtn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+      }
+    }
+    if (e.target.closest('#mobile-more-btn, .settings-nav-link, .nav-link, .bus-tab, .ai-tab, .week-mobile-tab')) {
+      cancelAnimationFrame(lgSyncTimer);
+      lgSyncTimer = requestAnimationFrame(syncLiquidGlassElements);
+    }
+  });
+
+  document.addEventListener('input', e => {
+    const vol = e.target.closest('[data-chime-volume]');
+    if (vol) {
+      const val = Math.max(0, Math.min(100, Number(vol.value) || 0));
+      try { localStorage.setItem('bca_chrono_chime_vol_v1', String(val)); } catch (_) {}
+      const readout = document.getElementById('chime-vol-readout');
+      if (readout) readout.textContent = `${val}%`;
+    }
+  });
+
+  window.addEventListener('chrono:settings-open', () => {
+    cancelAnimationFrame(lgSyncTimer);
+    lgSyncTimer = requestAnimationFrame(syncLiquidGlassElements);
   });
 
   window.addEventListener('hashchange', () => {
@@ -1021,10 +1518,174 @@
     if (activeTheme === 'pixel') {
       syncWorkspaceBannerVisibility();
     }
-    if (activeTheme === 'liquid-glass') {
-      clearTimeout(lgSyncTimer);
-      lgSyncTimer = setTimeout(syncLiquidGlassElements, 100);
+    syncLiquidGlassElements();
+    cancelAnimationFrame(lgSyncTimer);
+    lgSyncTimer = requestAnimationFrame(syncLiquidGlassElements);
+  });
+
+  // Expose synchronous hook for app.js renderCurrentView() so new windows/views theme with 0ms lag!
+  window.BCA_SYNC_THEME_UI = syncLiquidGlassElements;
+
+  // Auto-enhance dynamically rendered dropdowns, sliders, toggles, searchboxes, swatches & navs when views re-render
+  let lgObsBusy = false;
+  const viewObs = new MutationObserver((mutations) => {
+    if (lgObsBusy) return;
+    const meaningful = mutations.some((m) =>
+      Array.from(m.addedNodes).some((n) => n.nodeType === 1 && !n.classList.contains('lg-droplet') && !n.classList.contains('lg-wgpu-layer') && !n.classList.contains('lg-search-clear') && !n.classList.contains('lg-switch-thumb') && !n.classList.contains('lg-tab-pill') && !n.classList.contains('lg-tab-drop') && !n.classList.contains('chrono-digit-slot') && !n.classList.contains('chrono-digit-in') && !n.classList.contains('chrono-digit-out') && !n.classList.contains('chrono-digit-wrap'))
+    );
+    if (!meaningful) return;
+    cancelAnimationFrame(lgSyncTimer);
+    lgSyncTimer = requestAnimationFrame(() => {
+      lgObsBusy = true;
+      syncLiquidGlassElements();
+      lgObsBusy = false;
+    });
+  });
+  const startViewObs = () => {
+    ['main-content', 'settings-body'].forEach((id) => {
+      const node = document.getElementById(id);
+      if (node) viewObs.observe(node, { childList: true, subtree: true });
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startViewObs);
+  else startViewObs();
+
+  /* ------------------------------------------------------------------------
+     7b. Custom Brand Logos & Live Dynamic Favicons for ALL 11 Themes
+     ------------------------------------------------------------------------ */
+  const THEME_LOGOS = {
+    standard: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#2563eb"/><circle cx="18" cy="18" r="10.4" stroke="#ffffff" stroke-width="1.6"/><path d="M18 11.4V18l4.6 2.7" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 6.8v1.8M29.2 18h-1.8M18 29.2v-1.8M6.8 18h1.8" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+    'liquid-glass': `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><defs><linearGradient id="lgbg" x1="4" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1e293b"/><stop offset="48%" stop-color="#0b1120"/><stop offset="100%" stop-color="#050811"/></linearGradient><radialGradient id="lgglow" cx="72%" cy="76%" r="58%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.62"/><stop offset="52%" stop-color="#0a84ff" stop-opacity="0.22"/><stop offset="100%" stop-color="#0a84ff" stop-opacity="0"/></radialGradient><linearGradient id="lgdome" x1="18" y1="3" x2="18" y2="19" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.48"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/></linearGradient><linearGradient id="lgrim" x1="4" y1="3" x2="32" y2="33" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/><stop offset="42%" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.55"/></linearGradient></defs><rect x="1" y="1" width="34" height="34" rx="9.5" fill="url(#lgbg)"/><rect x="1" y="1" width="34" height="34" rx="9.5" fill="url(#lgglow)"/><rect x="1.5" y="1.5" width="33" height="33" rx="9" stroke="url(#lgrim)" stroke-width="1.15"/><path d="M5 10.5C5 6.8 7.5 4.2 11.2 4.2H24.8C28.5 4.2 31 6.8 31 10.5V12.5C25.5 16.2 10.5 16.2 5 12.5V10.5Z" fill="url(#lgdome)"/><circle cx="18" cy="18" r="10.2" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.1"/><path d="M18 9.6v1.6M26.4 18h-1.6M18 26.4v-1.6M9.6 18h1.6" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.35" stroke-linecap="round"/><path d="M18 12.2V18l4.5 2.6" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="18" r="1.8" fill="#38bdf8"/></svg>`,
+    pixel: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="11" fill="#004a77"/><path d="M18 5c3.2 0 5.1 2.2 6.6 3.7C26.1 10.2 28.3 12 28.3 15.2c0 3.2-2.2 5.1-3.7 6.6-1.5 1.5-3.4 3.7-6.6 3.7s-5.1-2.2-6.6-3.7C9.9 20.3 7.7 18.4 7.7 15.2c0-3.2 2.2-5 3.7-6.5C12.9 7.2 14.8 5 18 5Z" transform="translate(0 2.8)" fill="#a8c7fa"/><circle cx="18" cy="18" r="5.5" fill="#041e49"/><path d="M18 14.8V18l2.6 1.5" stroke="#c2e7ff" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    christmas: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#0f3d24"/><rect x="15" y="4.5" width="6" height="3.2" rx="1" fill="#ffd166"/><circle cx="18" cy="19.5" r="10.5" fill="#c1121f" stroke="#ffd166" stroke-width="1.6"/><path d="M18 13.2V19.5l4.2 2.2" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/><circle cx="18" cy="19.5" r="1.5" fill="#ffd166"/></svg>`,
+    'new-year': `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#0b1026"/><path d="M18 4.5l2.2 7.5 7.3-3-4.6 6.4 7.1 2.6-7.1 2.6 4.6 6.4-7.3-3L18 31.5l-2.2-7.5-7.3 3 4.6-6.4L6 18l7.1-2.6-4.6-6.4 7.3 3L18 4.5Z" fill="#f5d061" fill-opacity="0.22" stroke="#f5d061" stroke-width="1.3"/><circle cx="18" cy="18" r="6.2" fill="#0b1026" stroke="#fde68a" stroke-width="1.5"/><path d="M18 14.5V18l2.8 1.6" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    diwali: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#231042"/><path d="M18 6.5c3.4 4.2 4.6 7.4 4.6 9.8a4.6 4.6 0 0 1-9.2 0c0-2.4 1.2-5.6 4.6-9.8Z" fill="#ffd166"/><path d="M18 10.6c1.7 2.2 2.3 3.9 2.3 5.2a2.3 2.3 0 0 1-4.6 0c0-1.3.6-3 2.3-5.2Z" fill="#ff6b1a"/><path d="M7.5 21.5h21c-1.4 5.2-5.4 8-10.5 8s-9.1-2.8-10.5-8Z" fill="#f59e0b" stroke="#ffd166" stroke-width="1.3"/></svg>`,
+    halloween: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#1c0b2e"/><path d="M18 6.5c0-1.5 1.8-2.5 3.2-1.8" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/><ellipse cx="18" cy="19.5" rx="11.5" ry="9.5" fill="#f97316"/><path d="M12.2 17l2.5-2.6 2.3 2.6h-4.8ZM19 17l2.3-2.6 2.5 2.6H19Z" fill="#1c0b2e"/><path d="M12 22.8l2 1.6 2-1.6 2 1.6 2-1.6 2 1.6 2-1.6" stroke="#1c0b2e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    thanksgiving: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#2c170b"/><path d="M18 6l2.5 6.2 5.8-2.2-2.4 5.5 5.6 1.5-4.6 4.2 1.8 4.8-6.7-1.6V30h-4v-5.6L9.3 26l1.8-4.8-4.6-4.2 5.6-1.5-2.4-5.5 5.8 2.2L18 6Z" fill="#ea580c" stroke="#fbbf24" stroke-width="1.2"/><circle cx="18" cy="18.5" r="3.6" fill="#2c170b" stroke="#fbbf24" stroke-width="1.2"/><path d="M18 16.5v2l1.6 1" stroke="#fbbf24" stroke-width="1.3" stroke-linecap="round"/></svg>`,
+    minimalist: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="0" fill="#000000"/><rect x="1" y="1" width="34" height="34" stroke="#ffffff" stroke-width="1.5"/><circle cx="18" cy="18" r="9.5" stroke="#ffffff" stroke-width="1.5"/><path d="M18 11.8V18l4.4 2.6" stroke="#ffffff" stroke-width="1.6" stroke-linecap="square"/></svg>`,
+    hacker: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="5" fill="#021206"/><rect x="1.5" y="1.5" width="33" height="33" rx="4" stroke="#00ff66" stroke-width="1.5"/><path d="M9.5 13l5.5 5-5.5 5M17.5 23h9" stroke="#00ff66" stroke-width="2.2" stroke-linecap="square"/></svg>`,
+    code: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="6" fill="#1e1e1e"/><rect x="1.2" y="1.2" width="33.6" height="33.6" rx="5" stroke="#3b82f6" stroke-width="1.4"/><path d="M13 12.5L7.5 18 13 23.5M23 12.5L28.5 18 23 23.5M19.8 11l-3.6 14" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  };
+
+  let dynamicManifestUrl = null;
+  const themePngIconCache = new Map();
+
+  function renderSvgToPngDataUrl(svgStr, size) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = size;
+          c.height = size;
+          const cx = c.getContext('2d');
+          cx.drawImage(img, 0, 0, size, size);
+          resolve(c.toDataURL('image/png'));
+        } catch (_) { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+    });
+  }
+
+  function syncThemeLogoAndFavicon(theme) {
+    const svg = THEME_LOGOS[theme] || THEME_LOGOS.standard;
+    document.querySelectorAll('.brand-mark').forEach((el) => {
+      el.innerHTML = svg;
+    });
+    const encoded = 'data:image/svg+xml,' + encodeURIComponent(svg);
+    const favSvg = document.getElementById('favicon-svg');
+    const favIco = document.getElementById('favicon-ico');
+    if (favSvg) favSvg.setAttribute('href', encoded);
+    if (favIco) favIco.setAttribute('href', encoded);
+
+    // Dynamically update apple-touch-icon + PWA webmanifest so installed/downloaded app icon matches active theme!
+    const applyPwaIcons = (pair) => {
+      if (!pair || !pair.i192) return;
+      const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+      if (appleIcon) appleIcon.setAttribute('href', pair.i192);
+      try {
+        const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0a0b0a';
+        const manifest = {
+          name: 'BCA Chrono',
+          short_name: 'Chrono',
+          description: 'Daily dashboard for Bergen County Academies: schedule, live bells, weather, faculty absences, buses, lunch, and AI study desk.',
+          start_url: new URL('./', window.location.href).href,
+          scope: new URL('./', window.location.href).href,
+          display: 'standalone',
+          orientation: 'any',
+          background_color: bg,
+          theme_color: bg,
+          icons: [
+            { src: pair.i192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: pair.i512 || pair.i192, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const nextUrl = URL.createObjectURL(blob);
+        const link = document.querySelector('link[rel="manifest"]');
+        if (link) {
+          if (dynamicManifestUrl) { try { URL.revokeObjectURL(dynamicManifestUrl); } catch (_) {} }
+          dynamicManifestUrl = nextUrl;
+          link.setAttribute('href', nextUrl);
+        }
+      } catch (_) {}
+    };
+
+    if (themePngIconCache.has(theme)) {
+      applyPwaIcons(themePngIconCache.get(theme));
+    } else {
+      Promise.all([renderSvgToPngDataUrl(svg, 192), renderSvgToPngDataUrl(svg, 512)]).then(([i192, i512]) => {
+        if (!i192) return;
+        const pair = { i192, i512 };
+        themePngIconCache.set(theme, pair);
+        if (activeTheme === theme) applyPwaIcons(pair);
+      });
     }
+  }
+
+  /* ------------------------------------------------------------------------
+     7c. Auto-Seasonal Holiday Theme Activation
+     ------------------------------------------------------------------------ */
+  function getSeasonalThemeForDate(d) {
+    const m = d.getMonth(); // 0=Jan ... 11=Dec
+    const day = d.getDate();
+    if (m === 0) return 'new-year';
+    if (m === 9) return 'halloween';
+    if (m === 10) return day <= 14 ? 'diwali' : 'thanksgiving';
+    if (m === 11) return 'christmas';
+    return null;
+  }
+
+  function applySeasonalThemeIfEnabled(forceNow) {
+    let enabled = false;
+    try { enabled = localStorage.getItem('bca_chrono_auto_holiday_v1') === '1'; } catch (_) {}
+    if (!enabled) return;
+    const seasonal = getSeasonalThemeForDate(new Date());
+    if (!seasonal) return;
+    if (forceNow || document.documentElement.dataset.specialTheme !== seasonal) {
+      document.documentElement.dataset.specialTheme = seasonal;
+      try {
+        const raw = localStorage.getItem('bca_chrono_state_v1');
+        if (raw) {
+          const st = JSON.parse(raw);
+          if (st && st.specialTheme !== seasonal) {
+            st.specialTheme = seasonal;
+            localStorage.setItem('bca_chrono_state_v1', JSON.stringify(st));
+          }
+        }
+      } catch (_) {}
+      // Also click matching picker if open so app.js state stays synced
+      const btn = document.querySelector(`[data-special-theme-pick="${seasonal}"]`);
+      if (btn && !btn.classList.contains('is-active')) btn.click();
+    }
+  }
+
+  document.addEventListener('change', (e) => {
+    const tog = e.target.closest('[data-auto-holiday-toggle]');
+    if (!tog) return;
+    try { localStorage.setItem('bca_chrono_auto_holiday_v1', tog.checked ? '1' : '0'); } catch (_) {}
+    if (tog.checked) applySeasonalThemeIfEnabled(true);
   });
 
   /* ------------------------------------------------------------------------
@@ -1075,6 +1736,7 @@
     if (theme === 'pixel') ensurePixelFonts();
     if (theme === 'hacker') ensureHackerFilter();
     syncNavLabels(theme);
+    syncThemeLogoAndFavicon(theme);
 
     const topHtml = buildTopChrome(theme);
     if (topHtml) {
@@ -1118,17 +1780,21 @@
     startCanvases(theme, mode);
     startHudTicker(theme);
 
-    if (theme === 'liquid-glass') {
-      lgSyncTimer = setTimeout(syncLiquidGlassElements, 80);
-    }
+    syncLiquidGlassElements();
+    cancelAnimationFrame(lgSyncTimer);
+    lgSyncTimer = requestAnimationFrame(syncLiquidGlassElements);
   }
 
   const rootObs = new MutationObserver(() => applyMasterTheme());
   rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-special-theme', 'data-theme'] });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', applyMasterTheme);
+    document.addEventListener('DOMContentLoaded', () => {
+      applySeasonalThemeIfEnabled(false);
+      applyMasterTheme();
+    });
   } else {
+    applySeasonalThemeIfEnabled(false);
     applyMasterTheme();
   }
 })();

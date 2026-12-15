@@ -49,8 +49,9 @@ DEFAULT_DOC_URL = (
 )
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-CHROME_STATE_PATH = os.path.join(SCRIPT_DIR, "chrome_state.json")
-DEBUG_DIR = os.path.join(SCRIPT_DIR, ".debug")
+ROOT_DIR = os.path.dirname(SCRIPT_DIR)
+CHROME_STATE_PATH = os.path.join(ROOT_DIR, "chrome_state.json")
+DEBUG_DIR = os.path.join(ROOT_DIR, ".debug")
 
 MONTH_NAME_TO_INT = {
     "january": 1, "jan": 1,
@@ -697,7 +698,7 @@ def main():
     fb_sa_json = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
     fb_sa_path = os.environ.get(
         "FIREBASE_SERVICE_ACCOUNT_PATH",
-        os.path.join(SCRIPT_DIR, "firebase-service-account.json"),
+        os.path.join(ROOT_DIR, "firebase-service-account.json"),
     ).strip()
 
     if not args.dry_run and not fb_sa_json and not os.path.exists(fb_sa_path):

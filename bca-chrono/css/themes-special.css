@@ -582,8 +582,8 @@ html[data-special-theme="liquid-glass"] .btn-primary {
 
 /* Clean compact iOS Filter Chips (rationed tint fill — never competing with the primary CTA!) */
 html[data-special-theme="liquid-glass"] .filter-chip {
-  height: 36px !important;
-  min-height: 36px !important;
+  height: auto !important;
+  min-height: 44px !important;
   padding: 0 14px !important;
   border-radius: 999px !important;
   background: var(--apple-fill) !important;
@@ -617,7 +617,7 @@ html[data-special-theme="liquid-glass"] .icon-btn:hover {
 
 html[data-special-theme="liquid-glass"] .brand-mark {
   border-radius: 10px !important;
-  background: var(--accent) !important;
+  background: transparent !important;
   color: #ffffff !important;
 }
 
@@ -680,12 +680,21 @@ html[data-special-theme="liquid-glass"] .topbar-brand {
 }
 
 /* Uneven Apple specular rim highlight on floating glass (brighter top-left bevel) */
-html[data-special-theme="liquid-glass"] .sidebar:not(.lg-glass),
+html[data-special-theme="liquid-glass"] .sidebar {
+  background: rgba(16, 17, 21, 0.94) !important;
+  border: 0.75px solid var(--apple-sep) !important;
+  box-shadow: var(--apple-card-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-special-theme="liquid-glass"][data-theme="light"] .sidebar {
+  background: rgba(255, 255, 255, 0.94) !important;
+}
 html[data-special-theme="liquid-glass"] .topbar:not(.lg-glass),
 html[data-special-theme="liquid-glass"] .mobile-tab-bar:not(.lg-glass) {
   background: var(--apple-glass-bg);
-  -webkit-backdrop-filter: saturate(185%) blur(26px);
-  backdrop-filter: saturate(185%) blur(26px);
+  -webkit-backdrop-filter: saturate(160%) blur(20px);
+  backdrop-filter: saturate(160%) blur(20px);
   box-shadow:
     inset 0 1px 0 var(--apple-glass-rim),
     inset 1px 0 0 rgba(255, 255, 255, 0.25),
@@ -1270,8 +1279,8 @@ html[data-special-theme="pixel"] .bus-tab.is-active {
 
 /* Authentic Material 3 Filter Chips (Clean uniform height & radius — NO giant circles!) */
 html[data-special-theme="pixel"] .filter-chip {
-  height: 36px !important;
-  min-height: 36px !important;
+  height: auto !important;
+  min-height: 44px !important;
   padding: 0 14px !important;
   border-radius: 10px !important;
   background: transparent !important;
@@ -1424,7 +1433,13 @@ html[data-special-theme="christmas"][data-theme="light"] .mobile-tab-bar {
 }
 
 html[data-special-theme="christmas"] .brand-name::after {
-  content: ' 🎄';
+  content: '';
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: 5px;
+  vertical-align: -0.1em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2.5L6.5 10h2.8L5 16h14l-4.3-6h2.8L12 2.5Z' fill='%2322c55e' stroke='%23ffd166' stroke-width='1.1' stroke-linejoin='round'/%3E%3Crect x='10.5' y='16' width='3' height='4.5' rx='0.6' fill='%2392400e'/%3E%3Ccircle cx='12' cy='2.5' r='1.3' fill='%23ffd166'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 
 html[data-special-theme="christmas"][data-theme="dark"] .now-card {
@@ -1471,11 +1486,23 @@ html[data-special-theme="christmas"] .btn-primary {
 }
 
 html[data-special-theme="christmas"] .page-title::before {
-  content: '❄️ ';
+  content: '';
+  display: inline-block;
+  width: 0.68em;
+  height: 0.68em;
+  margin-right: 0.24em;
+  vertical-align: -0.06em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393c5fd' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 
 html[data-special-theme="christmas"] .page-title::after {
-  content: ' 🎄🎁';
+  content: '';
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.24em;
+  vertical-align: -0.08em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2.5L6.5 10h2.8L5 16h14l-4.3-6h2.8L12 2.5Z' fill='%2322c55e' stroke='%23ffd166' stroke-width='1.1' stroke-linejoin='round'/%3E%3Crect x='10.5' y='16' width='3' height='4.5' rx='0.6' fill='%2392400e'/%3E%3Ccircle cx='12' cy='2.5' r='1.3' fill='%23ffd166'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 
 
@@ -1594,9 +1621,13 @@ html[data-special-theme="new-year"][data-theme="light"] .page-title {
 }
 
 html[data-special-theme="new-year"] .page-title::after {
-  content: ' 🥂🎆';
-  color: #b45309;
-  -webkit-text-fill-color: initial;
+  content: '';
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.24em;
+  vertical-align: -0.08em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2l2.1 6.4 6.4-2.1-4 5.7 5.5 2.5-5.5 2.5 4 5.7-6.4-2.1L12 22l-2.1-6.4-6.4 2.1 4-5.7L2 9.5 7.5 7l-4-5.7 6.4 2.1L12 2Z' fill='%23f5d061' fill-opacity='0.28' stroke='%23f5d061' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%23fde68a'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 
 
@@ -1711,11 +1742,23 @@ html[data-special-theme="diwali"] .btn-primary {
 }
 
 html[data-special-theme="diwali"] .page-title::before {
-  content: '🪔 ';
+  content: '';
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-right: 0.22em;
+  vertical-align: -0.08em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 3c2.4 3 3.2 5.2 3.2 6.8a3.2 3.2 0 1 1-6.4 0C8.8 8.2 9.6 6 12 3Z' fill='%23ffd166'/%3E%3Cpath d='M12 6.2c1.2 1.6 1.6 2.8 1.6 3.7a1.6 1.6 0 1 1-3.2 0c0-.9.4-2.1 1.6-3.7Z' fill='%23ff6b1a'/%3E%3Cpath d='M4 14h16c-1 4-3.8 6-8 6s-7-2-8-6Z' fill='%23f59e0b' stroke='%23ffd166' stroke-width='1.2'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 
 html[data-special-theme="diwali"] .page-title::after {
-  content: ' ✨🪷';
+  content: '';
+  display: inline-block;
+  width: 0.68em;
+  height: 0.68em;
+  margin-left: 0.22em;
+  vertical-align: -0.06em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Z' fill='%23ffd166'/%3E%3Cpath d='M18.5 14.5l.8 2.7 2.7.8-2.7.8-.8 2.7-.8-2.7-2.7-.8 2.7-.8.8-2.7Z' fill='%23ff9f1c'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 
 
@@ -1819,11 +1862,23 @@ html[data-special-theme="halloween"] .btn-primary {
 }
 
 html[data-special-theme="halloween"] .page-title::before {
-  content: '🎃 ';
+  content: '';
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-right: 0.22em;
+  vertical-align: -0.08em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 5c0-1.2 1.2-2 2.2-1.5' stroke='%234ade80' stroke-width='1.8' stroke-linecap='round'/%3E%3Cellipse cx='12' cy='13.5' rx='8.5' ry='6.8' fill='%23f97316'/%3E%3Cpath d='M8 12l1.8-1.9L11.5 12H8ZM12.5 12l1.7-1.9L16 12h-3.5Z' fill='%231c0b2e'/%3E%3Cpath d='M7.8 16l1.5 1.2 1.4-1.2 1.3 1.2 1.3-1.2 1.4 1.2 1.5-1.2' stroke='%231c0b2e' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 
 html[data-special-theme="halloween"] .page-title::after {
-  content: ' 👻🦇';
+  content: '';
+  display: inline-block;
+  width: 0.78em;
+  height: 0.78em;
+  margin-left: 0.22em;
+  vertical-align: -0.08em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 9c-1.8-2.6-6-4-10-1 2.2 1.8 2.4 4.2 1.2 6.5 2.4-.8 4.4 0 5.8 1.8 1-1.6 2-2.1 3-2.1s2 .5 3 2.1c1.4-1.8 3.4-2.6 5.8-1.8-1.2-2.3-1-4.7 1.2-6.5-4-3-8.2-1.6-10 1Z' fill='%23a855f7' stroke='%23ff8a47' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 
 
@@ -1915,11 +1970,23 @@ html[data-special-theme="thanksgiving"] .btn-primary {
 }
 
 html[data-special-theme="thanksgiving"] .page-title::before {
-  content: '🍁 ';
+  content: '';
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-right: 0.22em;
+  vertical-align: -0.08em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2.5l1.8 4.6 4.4-1.6-1.8 4 4.2 1.2-3.4 3.2 1.4 3.6-5-1.2V21h-3.2v-4.7l-5 1.2 1.4-3.6-3.4-3.2 4.2-1.2-1.8-4 4.4 1.6L12 2.5Z' fill='%23ea580c' stroke='%23fbbf24' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 
 html[data-special-theme="thanksgiving"] .page-title::after {
-  content: ' 🥧🍂';
+  content: '';
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.22em;
+  vertical-align: -0.08em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2.5l1.8 4.6 4.4-1.6-1.8 4 4.2 1.2-3.4 3.2 1.4 3.6-5-1.2V21h-3.2v-4.7l-5 1.2 1.4-3.6-3.4-3.2 4.2-1.2-1.8-4 4.4 1.6L12 2.5Z' fill='%23f59e0b' stroke='%23b45309' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 
 
@@ -2415,71 +2482,53 @@ html[data-special-theme="code"][data-theme="dark"] .faculty-name::after {
 
 /* --- 1. APPLE LIQUID GLASS: Rich Static Atmospheric Wallpaper --- */
 html[data-special-theme="liquid-glass"][data-theme="light"] {
-  --apple-card: rgba(255, 255, 255, 0.56);
-  --apple-card-2: rgba(255, 255, 255, 0.44);
-  --apple-btn: rgba(255, 255, 255, 0.6);
-  --apple-btn-hover: rgba(255, 255, 255, 0.8);
-  --apple-fill: rgba(255, 255, 255, 0.46);
-  --apple-fill-hover: rgba(255, 255, 255, 0.72);
-  --apple-sep: rgba(255, 255, 255, 0.72);
-  --apple-line-subtle: rgba(60, 60, 67, 0.12);
-  --apple-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.24) 45%, rgba(255, 255, 255, 0.4) 100%);
+  --apple-card: rgba(255, 255, 255, 0.72);
+  --apple-card-2: rgba(255, 255, 255, 0.54);
+  --apple-btn: rgba(255, 255, 255, 0.65);
+  --apple-btn-hover: rgba(255, 255, 255, 0.84);
+  --apple-fill: rgba(255, 255, 255, 0.52);
+  --apple-fill-hover: rgba(255, 255, 255, 0.76);
+  --apple-sep: rgba(0, 0, 0, 0.08);
+  --apple-line-subtle: rgba(60, 60, 67, 0.09);
+  --apple-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.16) 45%, rgba(255, 255, 255, 0.32) 100%);
   --apple-card-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
-    inset 1px 0 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05),
-    0 12px 34px rgba(15, 23, 42, 0.09);
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.85),
+    0 10px 28px rgba(15, 23, 42, 0.07);
   --apple-btn-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.06),
-    0 4px 14px rgba(15, 23, 42, 0.08);
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.88),
+    0 4px 14px rgba(15, 23, 42, 0.07);
   --apple-seg-thumb: rgba(255, 255, 255, 0.94);
 }
 html[data-special-theme="liquid-glass"][data-theme="dark"] {
-  --apple-card: rgba(34, 42, 66, 0.44);
-  --apple-card-2: rgba(255, 255, 255, 0.075);
-  --apple-btn: rgba(255, 255, 255, 0.11);
-  --apple-btn-hover: rgba(255, 255, 255, 0.2);
-  --apple-fill: rgba(255, 255, 255, 0.09);
-  --apple-fill-hover: rgba(255, 255, 255, 0.17);
-  --apple-sep: rgba(255, 255, 255, 0.26);
-  --apple-line-subtle: rgba(255, 255, 255, 0.11);
-  --apple-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.03) 44%, rgba(255, 255, 255, 0.09) 100%);
+  --apple-card: rgba(20, 22, 28, 0.72);
+  --apple-card-2: rgba(255, 255, 255, 0.055);
+  --apple-btn: rgba(255, 255, 255, 0.08);
+  --apple-btn-hover: rgba(255, 255, 255, 0.15);
+  --apple-fill: rgba(255, 255, 255, 0.065);
+  --apple-fill-hover: rgba(255, 255, 255, 0.13);
+  --apple-sep: rgba(255, 255, 255, 0.10);
+  --apple-line-subtle: rgba(255, 255, 255, 0.08);
+  --apple-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.015) 44%, rgba(255, 255, 255, 0.04) 100%);
   --apple-card-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.44),
-    inset 1px 0 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    0 14px 38px rgba(0, 0, 0, 0.38);
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.14),
+    0 14px 36px rgba(0, 0, 0, 0.36);
   --apple-btn-shadow:
-    inset 0 1.25px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.16),
     0 6px 18px rgba(0, 0, 0, 0.28);
-  --apple-seg-thumb: rgba(255, 255, 255, 0.24);
+  --apple-seg-thumb: rgba(255, 255, 255, 0.20);
 }
 
 /* ==========================================================================
-   v80: REAL MATHEMATICAL SNELL LIQUID GLASS + EXPRESSIVE GOOGLE PIXEL M3
+   v95: CLEAN MONOCHROME BACKDROP FOR APPLE LIQUID GLASS (NO COLORFUL RIBBONS)
    ========================================================================== */
-
-/* --- 1. APPLE LIQUID GLASS: High-Contrast Tahoe Liquid Ribbon Wallpaper ---
-   Crisp curved light ribbons & optical bands give the mathematical Snell's Law
-   feDisplacementMap lenses real high-contrast geometry to visibly bend & refract! */
 html[data-special-theme="liquid-glass"][data-theme="dark"] body {
-  background-color: #050914 !important;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23050a18'/%3E%3Cstop offset='50%25' stop-color='%230b1633'/%3E%3Cstop offset='100%25' stop-color='%23070c1e'/%3E%3C/linearGradient%3E%3ClinearGradient id='r1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8' stop-opacity='0.85'/%3E%3Cstop offset='50%25' stop-color='%236366f1' stop-opacity='0.65'/%3E%3Cstop offset='100%25' stop-color='%23ec4899' stop-opacity='0.75'/%3E%3C/linearGradient%3E%3ClinearGradient id='r2' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322d3ee' stop-opacity='0.75'/%3E%3Cstop offset='55%25' stop-color='%233b82f6' stop-opacity='0.45'/%3E%3Cstop offset='100%25' stop-color='%23a855f7' stop-opacity='0.80'/%3E%3C/linearGradient%3E%3Cfilter id='b1'%3E%3CfeGaussianBlur stdDeviation='32'/%3E%3C/filter%3E%3Cfilter id='b2'%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3C/defs%3E%3Crect width='1600' height='1000' fill='url(%23bg)'/%3E%3Cg filter='url(%23b1)'%3E%3Cellipse cx='260' cy='180' rx='460' ry='260' fill='%230284c7' opacity='0.52'/%3E%3Cellipse cx='1320' cy='200' rx='440' ry='280' fill='%237c3aed' opacity='0.48'/%3E%3Cellipse cx='860' cy='860' rx='560' ry='280' fill='%230ea5e9' opacity='0.36'/%3E%3Cellipse cx='1380' cy='840' rx='360' ry='240' fill='%23db2777' opacity='0.36'/%3E%3C/g%3E%3Cpath d='M-120 760 C 260 420, 620 920, 1080 340 S 1540 160, 1740 420' fill='none' stroke='url(%23r1)' stroke-width='96' stroke-linecap='round' opacity='0.48' filter='url(%23b2)'/%3E%3Cpath d='M-100 320 C 340 80, 740 580, 1180 200 S 1520 520, 1720 180' fill='none' stroke='url(%23r2)' stroke-width='72' stroke-linecap='round' opacity='0.46' filter='url(%23b2)'/%3E%3Cpath d='M-80 760 C 260 420, 620 920, 1080 340 S 1540 160, 1740 420' fill='none' stroke='%23ffffff' stroke-width='4' opacity='0.26'/%3E%3Cpath d='M-60 320 C 340 80, 740 580, 1180 200 S 1520 520, 1720 180' fill='none' stroke='%23bae6fd' stroke-width='3' opacity='0.24'/%3E%3Cpath d='M-100 560 C 380 280, 880 760, 1700 480' fill='none' stroke='%23f472b6' stroke-width='2.5' opacity='0.22'/%3E%3C/svg%3E") !important;
-  background-size: cover !important;
-  background-position: center !important;
-  background-attachment: fixed !important;
+  background-color: #060608 !important;
+  background-image: none !important;
 }
 
 html[data-special-theme="liquid-glass"][data-theme="light"] body {
-  background-color: #dce9fb !important;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23dbeafe'/%3E%3Cstop offset='50%25' stop-color='%23ede9fe'/%3E%3Cstop offset='100%25' stop-color='%23e0f2fe'/%3E%3C/linearGradient%3E%3ClinearGradient id='r1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230ea5e9' stop-opacity='0.65'/%3E%3Cstop offset='50%25' stop-color='%238b5cf6' stop-opacity='0.55'/%3E%3Cstop offset='100%25' stop-color='%23fb7185' stop-opacity='0.60'/%3E%3C/linearGradient%3E%3ClinearGradient id='r2' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8' stop-opacity='0.60'/%3E%3Cstop offset='55%25' stop-color='%236366f1' stop-opacity='0.45'/%3E%3Cstop offset='100%25' stop-color='%2334d399' stop-opacity='0.55'/%3E%3C/linearGradient%3E%3Cfilter id='b1'%3E%3CfeGaussianBlur stdDeviation='34'/%3E%3C/filter%3E%3Cfilter id='b2'%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3C/defs%3E%3Crect width='1600' height='1000' fill='url(%23bg)'/%3E%3Cg filter='url(%23b1)'%3E%3Cellipse cx='240' cy='160' rx='460' ry='260' fill='%2338bdf8' opacity='0.45'/%3E%3Cellipse cx='1340' cy='200' rx='440' ry='280' fill='%23a78bfa' opacity='0.42'/%3E%3Cellipse cx='840' cy='860' rx='560' ry='280' fill='%23fb923c' opacity='0.28'/%3E%3Cellipse cx='300' cy='820' rx='380' ry='240' fill='%2334d399' opacity='0.32'/%3E%3C/g%3E%3Cpath d='M-120 760 C 260 420, 620 920, 1080 340 S 1540 160, 1740 420' fill='none' stroke='url(%23r1)' stroke-width='96' stroke-linecap='round' opacity='0.52' filter='url(%23b2)'/%3E%3Cpath d='M-100 320 C 340 80, 740 580, 1180 200 S 1520 520, 1720 180' fill='none' stroke='url(%23r2)' stroke-width='72' stroke-linecap='round' opacity='0.48' filter='url(%23b2)'/%3E%3Cpath d='M-80 760 C 260 420, 620 920, 1080 340 S 1540 160, 1740 420' fill='none' stroke='%23ffffff' stroke-width='5' opacity='0.65'/%3E%3Cpath d='M-60 320 C 340 80, 740 580, 1180 200 S 1520 520, 1720 180' fill='none' stroke='%23ffffff' stroke-width='4' opacity='0.55'/%3E%3C/svg%3E") !important;
-  background-size: cover !important;
-  background-position: center !important;
-  background-attachment: fixed !important;
+  background-color: #f5f5f7 !important;
+  background-image: none !important;
 }
 
 /* Shape & geometry ONLY for .lg-glass elements (optical refraction comes from liquid-glass.js!) */
@@ -2502,7 +2551,7 @@ html[data-special-theme="liquid-glass"] .ios-cal-agenda {
   border-radius: 22px !important;
 }
 
-/* CSS fallback ONLY when not yet upgraded to real SVG Snell refraction (.lg-glass) */
+/* Content layer: clean translucent/opaque surfaces with ZERO heavy scroll blur (only interactables & overlays are glass!) */
 html[data-special-theme="liquid-glass"] .now-card:not(.lg-glass),
 html[data-special-theme="liquid-glass"] .rail-card:not(.lg-glass),
 html[data-special-theme="liquid-glass"] .stat-card:not(.lg-glass),
@@ -2513,11 +2562,23 @@ html[data-special-theme="liquid-glass"] .bus-list-panel:not(.lg-glass),
 html[data-special-theme="liquid-glass"] .bus-detail:not(.lg-glass),
 html[data-special-theme="liquid-glass"] .bus-status:not(.lg-glass),
 html[data-special-theme="liquid-glass"] .faculty-source:not(.lg-glass) {
-  background: var(--apple-card);
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  background: rgba(18, 20, 25, 0.92);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 0.75px solid var(--apple-sep);
   box-shadow: var(--apple-card-shadow);
+}
+html[data-special-theme="liquid-glass"][data-theme="light"] .now-card:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .rail-card:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .stat-card:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .faculty-panel:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .timeline-panel:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .week-grid-wrap:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .bus-list-panel:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .bus-detail:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .bus-status:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .faculty-source:not(.lg-glass) {
+  background: rgba(255, 255, 255, 0.92);
 }
 
 html[data-special-theme="liquid-glass"] .btn,
@@ -2861,5 +2922,1105 @@ html[data-special-theme="pixel"] .page-head {
   html[data-special-theme="pixel"] .bus-toolbar {
     gap: 12px !important;
     margin-bottom: 16px !important;
+  }
+}
+
+/* ==========================================================================
+   v81: UNIVERSAL APPLE LIQUID GLASS (NO OPAQUE BOXES) + CLEAN SPACING
+   ========================================================================== */
+html[data-special-theme="liquid-glass"] .week-scroll,
+html[data-special-theme="liquid-glass"] .week-grid,
+html[data-special-theme="liquid-glass"] .month-grid,
+html[data-special-theme="liquid-glass"] .month-board,
+html[data-special-theme="liquid-glass"] .import-card,
+html[data-special-theme="liquid-glass"] .import-panel,
+html[data-special-theme="liquid-glass"] .import-preview,
+html[data-special-theme="liquid-glass"] .import-box,
+html[data-special-theme="liquid-glass"] .ai-panel,
+html[data-special-theme="liquid-glass"] .ai-chat,
+html[data-special-theme="liquid-glass"] .ai-status,
+html[data-special-theme="liquid-glass"] .ai-bar,
+html[data-special-theme="liquid-glass"] .ai-tabs,
+html[data-special-theme="liquid-glass"] .planner-day,
+html[data-special-theme="liquid-glass"] .planner-group,
+html[data-special-theme="liquid-glass"] .notice-bar,
+html[data-special-theme="liquid-glass"] .today-notice {
+  border-radius: 22px !important;
+  overflow: hidden;
+}
+
+/* Make inner grid cells & class cards translucent glass instead of opaque charcoal */
+html[data-special-theme="liquid-glass"] .week-grid,
+html[data-special-theme="liquid-glass"] .week-cell,
+html[data-special-theme="liquid-glass"] .week-head-cell,
+html[data-special-theme="liquid-glass"] .week-period,
+html[data-special-theme="liquid-glass"] .month-grid,
+html[data-special-theme="liquid-glass"] .month-cell,
+html[data-special-theme="liquid-glass"] .month-head,
+html[data-special-theme="liquid-glass"] .settings-nav,
+html[data-special-theme="liquid-glass"] .settings-pane {
+  background: transparent !important;
+}
+html[data-special-theme="liquid-glass"] .week-class,
+html[data-special-theme="liquid-glass"] .timeline-card,
+html[data-special-theme="liquid-glass"] .planner-item,
+html[data-special-theme="liquid-glass"] .ai-msg-assistant,
+html[data-special-theme="liquid-glass"] .import-textarea,
+html[data-special-theme="liquid-glass"] .textarea {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 14px !important;
+}
+html[data-special-theme="liquid-glass"][data-theme="light"] .week-class,
+html[data-special-theme="liquid-glass"][data-theme="light"] .timeline-card,
+html[data-special-theme="liquid-glass"][data-theme="light"] .planner-item,
+html[data-special-theme="liquid-glass"][data-theme="light"] .ai-msg-assistant,
+html[data-special-theme="liquid-glass"][data-theme="light"] .import-textarea,
+html[data-special-theme="liquid-glass"][data-theme="light"] .textarea {
+  background: rgba(255, 255, 255, 0.45) !important;
+  border: 0.5px solid rgba(0, 0, 0, 0.08) !important;
+}
+html[data-special-theme="liquid-glass"] .week-cell.is-today,
+html[data-special-theme="liquid-glass"] .week-head-cell.is-today,
+html[data-special-theme="liquid-glass"] .month-cell.is-today {
+  background: rgba(10, 132, 255, 0.14) !important;
+}
+
+/* Clean, tight spacing across all views in Apple Liquid Glass */
+html[data-special-theme="liquid-glass"] .stat-card {
+  padding: 16px 20px !important;
+}
+html[data-special-theme="liquid-glass"] .stat-grid,
+html[data-special-theme="liquid-glass"] .stats-row {
+  gap: 14px !important;
+  margin-bottom: 16px !important;
+}
+html[data-special-theme="liquid-glass"] .week-nav,
+html[data-special-theme="liquid-glass"] .month-nav {
+  border-radius: 999px !important;
+  padding: 4px !important;
+}
+html[data-special-theme="liquid-glass"] .theme-card,
+html[data-special-theme="liquid-glass"] .import-step,
+html[data-special-theme="liquid-glass"] .ai-tab {
+  border-radius: 16px !important;
+}
+html[data-special-theme="liquid-glass"] .planner-filters,
+html[data-special-theme="liquid-glass"] .chip-row {
+  gap: 8px !important;
+}
+
+/* ==========================================================================
+   v85: THEME THE SETTINGS DIALOG ACROSS ALL 10 SPECIAL THEMES
+   ========================================================================== */
+html[data-special-theme]:not([data-special-theme="standard"]) #settings-dialog,
+html[data-special-theme]:not([data-special-theme="standard"]) dialog.dialog {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line-2) !important;
+}
+html[data-special-theme]:not([data-special-theme="standard"]) #settings-dialog .settings-head,
+html[data-special-theme]:not([data-special-theme="standard"]) #settings-dialog .settings-nav,
+html[data-special-theme]:not([data-special-theme="standard"]) #settings-dialog .settings-pane {
+  background: transparent !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+html[data-special-theme]:not([data-special-theme="standard"]) #settings-dialog .special-theme-card,
+html[data-special-theme]:not([data-special-theme="standard"]) #settings-dialog .theme-card,
+html[data-special-theme]:not([data-special-theme="standard"]) #settings-dialog .easter-themes-drawer {
+  background: var(--surface-2) !important;
+  border-color: var(--line-2) !important;
+  color: var(--ink) !important;
+}
+html[data-special-theme]:not([data-special-theme="standard"]) #settings-dialog .special-theme-card.is-active,
+html[data-special-theme]:not([data-special-theme="standard"]) #settings-dialog .theme-card.is-active,
+html[data-special-theme]:not([data-special-theme="standard"]) #settings-dialog .settings-nav-btn.is-active {
+  border-color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+  color: var(--ink) !important;
+}
+html[data-special-theme="pixel"] #settings-dialog {
+  background: var(--m3-surface-container) !important;
+  border: 0 !important;
+  border-radius: 28px !important;
+}
+html[data-special-theme="pixel"] #settings-dialog .special-theme-card,
+html[data-special-theme="pixel"] #settings-dialog .theme-card,
+html[data-special-theme="pixel"] #settings-dialog .easter-themes-drawer {
+  background: var(--m3-surface-high) !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+}
+html[data-special-theme="liquid-glass"] #settings-dialog .special-theme-card,
+html[data-special-theme="liquid-glass"] #settings-dialog .theme-card,
+html[data-special-theme="liquid-glass"] #settings-dialog .easter-themes-drawer {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 0.75px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 18px !important;
+}
+html[data-special-theme="liquid-glass"][data-theme="light"] #settings-dialog .special-theme-card,
+html[data-special-theme="liquid-glass"][data-theme="light"] #settings-dialog .theme-card,
+html[data-special-theme="liquid-glass"][data-theme="light"] #settings-dialog .easter-themes-drawer {
+  background: rgba(255, 255, 255, 0.55) !important;
+  border: 0.75px solid rgba(0, 0, 0, 0.08) !important;
+}
+
+
+/* ==========================================================================
+   v93: MINIMAL FEATURE STYLES (Searchable Dropdowns, Chime Slider, Search Clear, Logos)
+   Visuals stay 100% pure v83!
+   ========================================================================== */
+.brand-mark {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+.brand-mark > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  stroke: none !important;
+}
+
+.lg-native-select-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+.lg-dropdown-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.lg-dropdown-trigger {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+html[data-special-theme="liquid-glass"] .lg-dropdown-trigger {
+  background: rgba(255, 255, 255, 0.10);
+  border: 0.75px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+}
+html[data-special-theme="liquid-glass"][data-theme="light"] .lg-dropdown-trigger {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(0, 0, 0, 0.10);
+}
+.lg-dropdown-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.lg-dropdown-chev {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  opacity: 0.72;
+}
+.lg-dropdown-popover {
+  position: fixed;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.36);
+}
+html[data-special-theme="liquid-glass"] .lg-dropdown-popover {
+  background: rgba(18, 22, 34, 0.72);
+  border: 0.75px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+}
+html[data-special-theme="liquid-glass"][data-theme="light"] .lg-dropdown-popover {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(0, 0, 0, 0.10);
+}
+.lg-dropdown-search-wrap {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.lg-dropdown-search {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  box-sizing: border-box;
+}
+.lg-dropdown-list {
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lg-dropdown-option {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.lg-dropdown-option:hover,
+.lg-dropdown-option.is-active {
+  background: var(--accent-soft);
+}
+.lg-dropdown-check {
+  color: var(--accent);
+  font-weight: 700;
+}
+.lg-dropdown-empty {
+  padding: 14px 10px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Chime Volume Slider */
+.liquid-slider {
+  position: relative;
+  width: 190px;
+  max-width: 100%;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  user-select: none;
+  touch-action: none;
+  flex: none;
+}
+.liquid-slider input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: grab;
+  z-index: 3;
+  margin: 0;
+}
+.liquid-slider-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.30);
+  overflow: hidden;
+  pointer-events: none;
+}
+.liquid-slider-fill {
+  height: 100%;
+  background: var(--accent, #0a84ff);
+  border-radius: 999px;
+}
+.liquid-slider-thumb {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 38px;
+  height: 24px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Search Clear × Button */
+.search-field { position: relative; }
+.lg-search-clear {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(128, 128, 128, 0.28);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) scale(0.8);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  z-index: 3;
+}
+.search-field.has-value .lg-search-clear {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scale(1);
+}
+.search-field input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* ==========================================================================
+   v95: DRAGGABLE TOGGLES, RESTING-WHITE SLIDERS, VERTICAL DRAGGABLE TABBARS
+        & ZERO CORNER RADIUS DISCREPANCIES ACROSS THE ENTIRE SITE
+   ========================================================================== */
+
+/* 1. Zero rectangular tap/focus/active highlight box on ALL wired horizontal & vertical tabbars */
+html[data-special-theme="liquid-glass"] #mobile-tab-bar.lg-glass,
+html[data-special-theme="liquid-glass"] #mobile-tab-bar.lg-glass *,
+html[data-special-theme="liquid-glass"] [data-lg-wired="1"],
+html[data-special-theme="liquid-glass"] [data-lg-wired="1"] * {
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+html[data-special-theme="liquid-glass"] #mobile-tab-bar.lg-glass .mobile-tab,
+html[data-special-theme="liquid-glass"] #mobile-tab-bar.lg-glass .mobile-tab:hover,
+html[data-special-theme="liquid-glass"] #mobile-tab-bar.lg-glass .mobile-tab:active,
+html[data-special-theme="liquid-glass"] #mobile-tab-bar.lg-glass .mobile-tab:focus,
+html[data-special-theme="liquid-glass"] #mobile-tab-bar.lg-glass .mobile-tab:focus-visible,
+html[data-special-theme="liquid-glass"] #mobile-tab-bar.lg-glass .mobile-tab.is-active,
+html[data-special-theme="liquid-glass"] #mobile-tab-bar.lg-glass .mobile-tab[aria-expanded="true"],
+html[data-special-theme="liquid-glass"] [data-lg-wired="1"] > button,
+html[data-special-theme="liquid-glass"] [data-lg-wired="1"] > button:hover,
+html[data-special-theme="liquid-glass"] [data-lg-wired="1"] > button:active,
+html[data-special-theme="liquid-glass"] [data-lg-wired="1"] > button:focus,
+html[data-special-theme="liquid-glass"] [data-lg-wired="1"] > button.is-active,
+html[data-special-theme="liquid-glass"] [data-lg-wired="1"] > button[aria-pressed="true"],
+html[data-special-theme="liquid-glass"] .primary-nav[data-lg-wired="1"] .nav-link,
+html[data-special-theme="liquid-glass"] .primary-nav[data-lg-wired="1"] .nav-link:hover,
+html[data-special-theme="liquid-glass"] .primary-nav[data-lg-wired="1"] .nav-link:active,
+html[data-special-theme="liquid-glass"] .primary-nav[data-lg-wired="1"] .nav-link:focus,
+html[data-special-theme="liquid-glass"] .primary-nav[data-lg-wired="1"] .nav-link.is-active,
+html[data-special-theme="liquid-glass"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link,
+html[data-special-theme="liquid-glass"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link:hover,
+html[data-special-theme="liquid-glass"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link:active,
+html[data-special-theme="liquid-glass"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link:focus,
+html[data-special-theme="liquid-glass"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link.is-active {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  border-color: transparent !important;
+}
+
+/* Vertical Draggable Tab Bars: Main Sidebar Menu & Settings Sidebar Menu */
+html[data-special-theme="liquid-glass"][data-theme="dark"] .primary-nav[data-lg-wired="1"],
+html[data-special-theme="liquid-glass"][data-theme="dark"] #settings-dialog .settings-nav[data-lg-wired="1"] {
+  --lg-pill: rgba(255, 255, 255, 0.14);
+}
+html[data-special-theme="liquid-glass"][data-theme="light"] .primary-nav[data-lg-wired="1"],
+html[data-special-theme="liquid-glass"][data-theme="light"] #settings-dialog .settings-nav[data-lg-wired="1"] {
+  --lg-pill: rgba(0, 0, 0, 0.08);
+}
+html[data-special-theme="liquid-glass"] .primary-nav[data-lg-wired="1"] .nav-link.is-active,
+html[data-special-theme="liquid-glass"] .primary-nav[data-lg-wired="1"] .nav-link.lg-selected,
+html[data-special-theme="liquid-glass"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link.is-active,
+html[data-special-theme="liquid-glass"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link.lg-selected {
+  color: #0a84ff !important;
+  font-weight: 600 !important;
+}
+html[data-special-theme="liquid-glass"] .primary-nav[data-lg-wired="1"] .nav-link,
+html[data-special-theme="liquid-glass"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link {
+  cursor: grab;
+  border-left: 0 !important;
+  border-bottom: 0 !important;
+}
+html[data-special-theme="liquid-glass"] .primary-nav[data-lg-wired="1"] .nav-link:active,
+html[data-special-theme="liquid-glass"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link:active {
+  cursor: grabbing;
+}
+
+/* 2. Draggable Liquid Glass Toggles (crisp semi-opaque white at rest -> clear Snell refraction when grabbed/dragged!) */
+label.switch .lg-switch-thumb {
+  display: none;
+}
+html[data-special-theme="liquid-glass"] label.switch {
+  position: relative;
+  width: 66px !important;
+  height: 44px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  flex: none;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent !important;
+  user-select: none;
+}
+html[data-special-theme="liquid-glass"] label.switch.is-dragging {
+  cursor: grabbing;
+}
+html[data-special-theme="liquid-glass"] label.switch .switch-track {
+  position: absolute !important;
+  top: 5px !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 5px !important;
+  width: 100% !important;
+  height: 34px !important;
+  border-radius: 999px !important;
+  background: rgba(120, 120, 128, 0.36) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.18) !important;
+  transition: background 200ms ease !important;
+}
+html[data-special-theme="liquid-glass"] label.switch .switch-track::before,
+html[data-special-theme="liquid-glass"] label.switch .switch-track::after {
+  display: none !important;
+}
+html[data-special-theme="liquid-glass"] label.switch input:checked ~ .switch-track,
+html[data-special-theme="liquid-glass"] label.switch.is-drag-on .switch-track {
+  background: #34c759 !important;
+}
+html[data-special-theme="liquid-glass"] label.switch.is-drag-off .switch-track {
+  background: rgba(120, 120, 128, 0.36) !important;
+}
+html[data-special-theme="liquid-glass"] label.switch .lg-switch-thumb {
+  display: block;
+  position: absolute;
+  top: 8px;
+  left: 3px;
+  width: 38px;
+  height: 28px;
+  border-radius: 999px !important;
+  pointer-events: none;
+  z-index: 2;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+/* Resting pure opaque white pill cover — snaps smoothly to 0 on press/drag to expose crystal lip-bezel Liquid Glass! */
+html[data-special-theme="liquid-glass"] label.switch .lg-switch-thumb::after,
+html[data-special-theme="liquid-glass"] .liquid-slider .liquid-slider-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 1);
+  opacity: 1;
+  transition: opacity 90ms ease;
+  pointer-events: none;
+}
+html[data-special-theme="liquid-glass"] label.switch.is-pressed .lg-switch-thumb::after,
+html[data-special-theme="liquid-glass"] label.switch.is-dragging .lg-switch-thumb::after,
+html[data-special-theme="liquid-glass"] label.switch:active .lg-switch-thumb::after,
+html[data-special-theme="liquid-glass"] .liquid-slider.is-dragging .liquid-slider-thumb::after {
+  opacity: 0;
+}
+html[data-special-theme="liquid-glass"] label.switch input:checked ~ .lg-switch-thumb {
+  transform: translate3d(22px, 0, 0) scale(1);
+}
+html[data-special-theme="liquid-glass"] label.switch.is-pressed:not(.is-dragging) .lg-switch-thumb,
+html[data-special-theme="liquid-glass"] label.switch:active:not(.is-dragging) .lg-switch-thumb {
+  transform: translate3d(0, 0, 0) scale(1.26, 1.24);
+}
+html[data-special-theme="liquid-glass"] label.switch.is-pressed:not(.is-dragging) input:checked ~ .lg-switch-thumb,
+html[data-special-theme="liquid-glass"] label.switch:active:not(.is-dragging) input:checked ~ .lg-switch-thumb {
+  transform: translate3d(22px, 0, 0) scale(1.26, 1.24);
+}
+html[data-special-theme="liquid-glass"] label.switch {
+  overflow: visible !important;
+}
+
+/* 3. Liquid Glass Slider (semi-opaque white at rest like toggles -> crystal Snell refraction only while dragging!) */
+html[data-special-theme="liquid-glass"] .liquid-slider {
+  height: 36px;
+}
+html[data-special-theme="liquid-glass"] .liquid-slider .liquid-slider-thumb {
+  top: 3px;
+  width: 48px;
+  height: 30px;
+  border-radius: 999px !important;
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+
+/* 4. ZERO CORNER RADIUS DISCREPANCIES ACROSS THE ENTIRE SITE */
+/* 4a. Universal Standard/Other-Theme Fix for week-mobile-tabs */
+.week-mobile-tabs {
+  border-radius: 14px;
+  padding: 4px;
+}
+.week-mobile-tab {
+  border-radius: 10px;
+}
+
+/* 4b. Liquid Glass: Capsule Tab Bars & Segmented Controls (outer 999px matches inner 999px pills!) */
+html[data-special-theme="liquid-glass"] .week-mobile-tabs,
+html[data-special-theme="liquid-glass"] .bus-tabs,
+html[data-special-theme="liquid-glass"] .ai-tabs,
+html[data-special-theme="liquid-glass"] .segmented,
+html[data-special-theme="liquid-glass"] .week-nav,
+html[data-special-theme="liquid-glass"] .month-nav,
+html[data-special-theme="liquid-glass"] #mobile-tab-bar,
+html[data-special-theme="liquid-glass"] .topbar {
+  border-radius: 999px !important;
+}
+html[data-special-theme="liquid-glass"] .week-mobile-tabs,
+html[data-special-theme="liquid-glass"] .bus-tabs,
+html[data-special-theme="liquid-glass"] .segmented,
+html[data-special-theme="liquid-glass"] .week-nav,
+html[data-special-theme="liquid-glass"] .month-nav {
+  padding: 5px !important;
+  gap: 4px !important;
+  overflow: visible !important;
+}
+html[data-special-theme="liquid-glass"] .ai-tabs {
+  padding: 5px !important;
+  gap: 4px !important;
+}
+html[data-special-theme="liquid-glass"] .week-mobile-tab,
+html[data-special-theme="liquid-glass"] .bus-tab,
+html[data-special-theme="liquid-glass"] .ai-tab,
+html[data-special-theme="liquid-glass"] .segmented button,
+html[data-special-theme="liquid-glass"] .week-nav button,
+html[data-special-theme="liquid-glass"] .month-nav button,
+html[data-special-theme="liquid-glass"] .mobile-tab,
+html[data-special-theme="liquid-glass"] .btn,
+html[data-special-theme="liquid-glass"] .icon-btn,
+html[data-special-theme="liquid-glass"] .filter-chip,
+html[data-special-theme="liquid-glass"] .lg-dropdown-trigger,
+html[data-special-theme="liquid-glass"] .search-field,
+html[data-special-theme="liquid-glass"] .search-field .input,
+html[data-special-theme="liquid-glass"] .input-search,
+html[data-special-theme="liquid-glass"] .bus-star,
+html[data-special-theme="liquid-glass"] .ios-cal-today-btn {
+  border-radius: 999px !important;
+}
+
+/* 4c. Liquid Glass: Unified 20px Outer Surfaces */
+html[data-special-theme="liquid-glass"] .sidebar,
+html[data-special-theme="liquid-glass"] .now-card,
+html[data-special-theme="liquid-glass"] .rail-card,
+html[data-special-theme="liquid-glass"] .stat-card,
+html[data-special-theme="liquid-glass"] .faculty-panel,
+html[data-special-theme="liquid-glass"] .timeline-panel,
+html[data-special-theme="liquid-glass"] .week-grid-wrap,
+html[data-special-theme="liquid-glass"] .week-scroll,
+html[data-special-theme="liquid-glass"] .week-due-card,
+html[data-special-theme="liquid-glass"] .month-board,
+html[data-special-theme="liquid-glass"] .bus-list-panel,
+html[data-special-theme="liquid-glass"] .bus-detail,
+html[data-special-theme="liquid-glass"] .bus-status,
+html[data-special-theme="liquid-glass"] .faculty-source,
+html[data-special-theme="liquid-glass"] .planner-progress-card,
+html[data-special-theme="liquid-glass"] .planner-group,
+html[data-special-theme="liquid-glass"] .planner-day,
+html[data-special-theme="liquid-glass"] .week-mobile-card,
+html[data-special-theme="liquid-glass"] .bus-mobile-starred-card,
+html[data-special-theme="liquid-glass"] .ios-cal-agenda,
+html[data-special-theme="liquid-glass"] .import-card,
+html[data-special-theme="liquid-glass"] .import-panel,
+html[data-special-theme="liquid-glass"] .import-preview,
+html[data-special-theme="liquid-glass"] .import-box,
+html[data-special-theme="liquid-glass"] .ai-panel,
+html[data-special-theme="liquid-glass"] .ai-chat,
+html[data-special-theme="liquid-glass"] .ai-status,
+html[data-special-theme="liquid-glass"] .ai-bar,
+html[data-special-theme="liquid-glass"] .notice-bar,
+html[data-special-theme="liquid-glass"] .today-notice,
+html[data-special-theme="liquid-glass"] dialog.dialog,
+html[data-special-theme="liquid-glass"] .mobile-more-sheet,
+html[data-special-theme="liquid-glass"] .lg-dropdown-popover {
+  border-radius: 20px !important;
+}
+
+/* 4d. Liquid Glass: Concentric 12px Inner Elements inside 20px Surfaces (20px - 8px padding = 12px!) */
+html[data-special-theme="liquid-glass"] .nav-link,
+html[data-special-theme="liquid-glass"] .settings-nav-link,
+html[data-special-theme="liquid-glass"] .sidebar-timer,
+html[data-special-theme="liquid-glass"] .week-class,
+html[data-special-theme="liquid-glass"] .timeline-card,
+html[data-special-theme="liquid-glass"] .planner-item,
+html[data-special-theme="liquid-glass"] .ai-msg-assistant,
+html[data-special-theme="liquid-glass"] .import-textarea,
+html[data-special-theme="liquid-glass"] .textarea,
+html[data-special-theme="liquid-glass"] .theme-card,
+html[data-special-theme="liquid-glass"] .special-theme-card,
+html[data-special-theme="liquid-glass"] .import-step,
+html[data-special-theme="liquid-glass"] .bus-detail-empty .empty-icon,
+html[data-special-theme="liquid-glass"] .mobile-sheet-item,
+html[data-special-theme="liquid-glass"] .more-item,
+html[data-special-theme="liquid-glass"] .lg-dropdown-option,
+html[data-special-theme="liquid-glass"] .lg-dropdown-search,
+html[data-special-theme="liquid-glass"] .ios-cal-day {
+  border-radius: 12px !important;
+}
+html[data-special-theme="liquid-glass"] .easter-themes-drawer {
+  border-radius: 18px !important;
+}
+html[data-special-theme="liquid-glass"] .easter-themes-drawer .special-theme-card {
+  border-radius: 10px !important;
+}
+html[data-special-theme="liquid-glass"] #settings-dialog .settings-nav .settings-nav-link {
+  border-radius: 12px !important;
+}
+
+/* ==========================================================================
+   v96: UNIFIED BADGE/CHIP/FORM/AUTH RADII + ZERO-DELAY GLASS BASELINE
+   ========================================================================== */
+html[data-special-theme="liquid-glass"] .badge,
+html[data-special-theme="liquid-glass"] .pill,
+html[data-special-theme="liquid-glass"] .chip,
+html[data-special-theme="liquid-glass"] .tag,
+html[data-special-theme="liquid-glass"] .status-pill,
+html[data-special-theme="liquid-glass"] .bus-pill,
+html[data-special-theme="liquid-glass"] .planner-badge,
+html[data-special-theme="liquid-glass"] .course-chip,
+html[data-special-theme="liquid-glass"] .absence-chip,
+html[data-special-theme="liquid-glass"] .gate-tabs,
+html[data-special-theme="liquid-glass"] .gate-tab {
+  border-radius: 999px !important;
+}
+html[data-special-theme="liquid-glass"] .auth-gate-shell,
+html[data-special-theme="liquid-glass"] .cookie-banner,
+html[data-special-theme="liquid-glass"] .toast,
+html[data-special-theme="liquid-glass"] .toast-item,
+html[data-special-theme="liquid-glass"] .absence-card,
+html[data-special-theme="liquid-glass"] .absence-group,
+html[data-special-theme="liquid-glass"] .planner-card,
+html[data-special-theme="liquid-glass"] .setup-card {
+  border-radius: 20px !important;
+}
+html[data-special-theme="liquid-glass"] .input,
+html[data-special-theme="liquid-glass"] select,
+html[data-special-theme="liquid-glass"] .auth-gate-card-icon,
+html[data-special-theme="liquid-glass"] .auth-error,
+html[data-special-theme="liquid-glass"] .gate-spam-hint,
+html[data-special-theme="liquid-glass"] .bus-row,
+html[data-special-theme="liquid-glass"] .absence-row,
+html[data-special-theme="liquid-glass"] .settings-row,
+html[data-special-theme="liquid-glass"] .settings-group {
+  border-radius: 12px !important;
+}
+
+/* Seamless 0ms CSS Glass Baseline BEFORE lgEngine upgrades newly navigated views (zero pop-in!) */
+html[data-special-theme="liquid-glass"] .btn:not(.lg-glass),
+html[data-special-theme="liquid-glass"] .icon-btn:not(.lg-glass),
+html[data-special-theme="liquid-glass"] .filter-chip:not(.lg-glass),
+html[data-special-theme="liquid-glass"] .week-mobile-tabs:not(.lg-glass),
+html[data-special-theme="liquid-glass"] .bus-tabs:not(.lg-glass),
+html[data-special-theme="liquid-glass"] .ai-tabs:not(.lg-glass),
+html[data-special-theme="liquid-glass"] .segmented:not(.lg-glass),
+html[data-special-theme="liquid-glass"] .week-nav:not(.lg-glass),
+html[data-special-theme="liquid-glass"] .month-nav:not(.lg-glass) {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22), inset 0 0.5px 0 rgba(255, 255, 255, 0.13), 0 0 0 0.5px rgba(255, 255, 255, 0.065);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+}
+html[data-special-theme="liquid-glass"] .btn-primary:not(.lg-glass) {
+  background: rgba(10, 132, 255, 0.52);
+}
+html[data-special-theme="liquid-glass"][data-theme="light"] .btn:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .icon-btn:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .filter-chip:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .week-mobile-tabs:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .bus-tabs:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .ai-tabs:not(.lg-glass),
+html[data-special-theme="liquid-glass"][data-theme="light"] .segmented:not(.lg-glass) {
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), inset 0 0.5px 0 rgba(255, 255, 255, 0.72), 0 0 0 0.5px rgba(0, 0, 0, 0.065);
+}
+html[data-special-theme="liquid-glass"] .auth-gate {
+  background: #060608 !important;
+}
+html[data-special-theme="liquid-glass"][data-theme="light"] .auth-gate {
+  background: #f5f5f7 !important;
+}
+html[data-special-theme="liquid-glass"] .auth-gate-shell {
+  background: rgba(18, 20, 25, 0.94) !important;
+  border: 0.75px solid var(--apple-sep) !important;
+  box-shadow: var(--apple-card-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-special-theme="liquid-glass"][data-theme="light"] .auth-gate-shell {
+  background: rgba(255, 255, 255, 0.94) !important;
+}
+html[data-special-theme="liquid-glass"] #settings-dialog .special-theme-card,
+html[data-special-theme="liquid-glass"] #settings-dialog .theme-card {
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background 150ms ease, border-color 150ms ease;
+}
+html[data-special-theme="liquid-glass"] #settings-dialog .special-theme-card:active,
+html[data-special-theme="liquid-glass"] #settings-dialog .theme-card:active {
+  transform: scale(0.975);
+}
+html[data-special-theme="liquid-glass"] .gate-tabs {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  border: 0.5px solid var(--apple-sep) !important;
+  background: var(--apple-fill) !important;
+  margin-bottom: 16px !important;
+}
+html[data-special-theme="liquid-glass"] .gate-tab {
+  border: 0 !important;
+  min-height: 44px !important;
+}
+html[data-special-theme="liquid-glass"] .gate-tab-active {
+  background: var(--apple-btn-hover) !important;
+  color: var(--ink) !important;
+}
+html[data-special-theme="liquid-glass"] .auth-gate-foot button {
+  border-radius: 999px !important;
+  padding: 6px 14px !important;
+  min-height: 44px !important;
+  background: var(--apple-btn) !important;
+  color: var(--ink) !important;
+  border: 0.5px solid var(--apple-sep) !important;
+  font-size: 12px !important;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   v100: WCAG AA (>= 4.5:1) CONTRAST & 44PX TAP COMPLIANCE ACROSS ALL 22 THEMES
+   ========================================================================== */
+
+/* 1. Apple Liquid Glass: Accessible Apple Blue (#0060df = 5.65:1 w/ white & light bg; #58a6ff = 8.1:1 on dark!) */
+html[data-special-theme="liquid-glass"],
+html[data-special-theme="liquid-glass"][data-theme="dark"],
+html[data-special-theme="liquid-glass"][data-theme="light"] {
+  --accent: #0060df !important;
+}
+html[data-special-theme="liquid-glass"] .bus-tab-count,
+html[data-special-theme="liquid-glass"] .ios-cal-day.is-today .ios-cal-num {
+  background-color: #0060df !important;
+  color: #ffffff !important;
+}
+html[data-special-theme="liquid-glass"][data-theme="dark"] .primary-nav[data-lg-wired="1"] .nav-link.is-active,
+html[data-special-theme="liquid-glass"][data-theme="dark"] .primary-nav[data-lg-wired="1"] .nav-link.lg-selected,
+html[data-special-theme="liquid-glass"][data-theme="dark"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link.is-active,
+html[data-special-theme="liquid-glass"][data-theme="dark"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link.lg-selected {
+  color: #58a6ff !important;
+}
+html[data-special-theme="liquid-glass"][data-theme="light"] .primary-nav[data-lg-wired="1"] .nav-link.is-active,
+html[data-special-theme="liquid-glass"][data-theme="light"] .primary-nav[data-lg-wired="1"] .nav-link.lg-selected,
+html[data-special-theme="liquid-glass"][data-theme="light"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link.is-active,
+html[data-special-theme="liquid-glass"][data-theme="light"] #settings-dialog .settings-nav[data-lg-wired="1"] .settings-nav-link.lg-selected {
+  color: #0055cc !important;
+}
+html[data-special-theme="liquid-glass"] .btn-primary {
+  background-color: #0060df !important;
+  color: #ffffff !important;
+}
+html[data-special-theme="liquid-glass"] .ios-cal-day.is-today .ios-cal-num,
+html[data-special-theme="liquid-glass"] .skip-link {
+  background-color: #0060df !important;
+  color: #ffffff !important;
+}
+html[data-special-theme="liquid-glass"] .sidebar-tools .icon-btn {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+}
+
+/* 2. Christmas Dark & Light: >= 5.3:1 accent & >= 6.4:1 muted/faint */
+html[data-special-theme="christmas"][data-theme="dark"] {
+  --accent: #c92a37;
+  --faint: #8cb39a;
+}
+html[data-special-theme="christmas"][data-theme="light"] {
+  --accent: #b81f2d;
+  --muted: #365e4c;
+  --faint: #3d6653;
+}
+html[data-special-theme="christmas"] .btn-primary {
+  background-color: #b81f2d !important;
+  color: #ffffff !important;
+}
+
+/* 3. New Year Dark & Light: >= 6.5:1 muted/faint & crisp headline/button contrast */
+html[data-special-theme="new-year"][data-theme="dark"] {
+  --faint: #9e98ba;
+  --muted: #b8b2d4;
+}
+html[data-special-theme="new-year"][data-theme="light"] {
+  --faint: #665836;
+  --muted: #5a4c2d;
+}
+html[data-special-theme="new-year"][data-theme="dark"] .page-title {
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+}
+html[data-special-theme="new-year"][data-theme="dark"] .btn-primary {
+  background-color: #f5d061 !important;
+  color: #130f04 !important;
+}
+
+/* 4. Diwali Dark: solid accessible fallback behind gradient on .btn-primary */
+html[data-special-theme="diwali"][data-theme="dark"] .btn-primary {
+  background-color: #f59e0b !important;
+  color: #1c0a00 !important;
+}
+
+/* 5. Halloween Dark: >= 7.0:1 faint/muted + accessible .btn-primary fallback */
+html[data-special-theme="halloween"][data-theme="dark"] {
+  --faint: #b59ac9;
+  --muted: #c8b0db;
+}
+html[data-special-theme="halloween"][data-theme="dark"] .btn-primary {
+  background-color: #ff7a29 !important;
+  color: #140600 !important;
+}
+
+/* 6. Thanksgiving Dark: accessible .btn-primary fallback */
+html[data-special-theme="thanksgiving"][data-theme="dark"] .btn-primary {
+  background-color: #f59e0b !important;
+  color: #1b0d02 !important;
+}
+
+/* 7. Hacker Dark: crisp phosphor green >= 8:1 across ALL text, nav, ghost & primary buttons */
+html[data-special-theme="hacker"][data-theme="dark"] {
+  --ink: #c6ffd4;
+  --ink-2: #7dff9f;
+  --muted: #4ce87c;
+  --faint: #3dd66d;
+  --accent: #00ff66;
+  --accent-ink: #021206;
+  --accent-text: #4dff88;
+}
+html[data-special-theme="hacker"][data-theme="dark"] .btn-primary,
+html[data-special-theme="hacker"][data-theme="dark"] .seg-btn.is-active {
+  background: #00ff66 !important;
+  background-color: #00ff66 !important;
+  color: #021206 !important;
+}
+html[data-special-theme="hacker"][data-theme="dark"] .btn-ghost,
+html[data-special-theme="hacker"][data-theme="dark"] .btn-outline,
+html[data-special-theme="hacker"][data-theme="dark"] .nav-link {
+  color: #8affaa !important;
+}
+
+/* 8. Code Light & VSCode Tabs: >= 5.9:1 muted/faint & 44px tab height */
+html[data-special-theme="code"][data-theme="light"] {
+  --muted: #57606a;
+  --faint: #57606a;
+}
+html[data-special-theme="code"] {
+  --theme-top-offset: 44px;
+}
+.vscode-titlebar {
+  height: 44px !important;
+}
+.vscode-tab {
+  min-height: 44px !important;
+}
+
+/* 9. Google Pixel G emblem accessible fallback color */
+.pixel-g-logo {
+  color: #1a73e8 !important;
+  -webkit-text-fill-color: #1a73e8 !important;
+}
+html[data-special-theme="pixel"][data-theme="dark"] .pixel-g-logo {
+  color: #8ab4f8 !important;
+  -webkit-text-fill-color: #8ab4f8 !important;
+}
+
+/* 10. v101 Sign-In & AI Studio contrast polish across ALL 22 themes */
+html[data-special-theme="liquid-glass"][data-theme="dark"] {
+  --faint: #9a9aa6;
+  --muted: #aeaeb8;
+}
+html[data-special-theme="pixel"][data-theme="light"] {
+  --muted: #4f5463;
+  --faint: #525766;
+}
+html[data-special-theme="diwali"][data-theme="dark"] {
+  --faint: #b89bd1;
+  --muted: #cab3de;
+}
+html[data-special-theme="thanksgiving"][data-theme="dark"] {
+  --faint: #c4a47e;
+  --muted: #d4b998;
+}
+html[data-special-theme="christmas"][data-theme="dark"] .ai-steps li span {
+  color: #ff858f !important;
+}
+html[data-special-theme="hacker"][data-theme="dark"] .ai-steps li span {
+  color: #00ff66 !important;
+}
+html[data-special-theme="minimalist"][data-theme="dark"] .ai-steps li span {
+  color: #ffffff !important;
+}
+html[data-special-theme]:not([data-special-theme="standard"])[data-theme="light"] .ai-steps li span {
+  color: var(--ink) !important;
+}
+html[data-special-theme="minimalist"][data-theme="light"] .ai-steps li span {
+  color: #000000 !important;
+}
+
+/* ==========================================================================
+   v102: GOOGLE PIXEL MATERIAL DESIGN 3 POLISH (Images 6-11)
+   - Crisp M3 pill badges & tags (zero sharp rectangles on GRANTED, DESKTOP ON,
+     ASSIGNMENT, EVENT, HALF DAY, NO SCHOOL, HOMEWORK)
+   - Balanced 20px stat cards & pill month/week nav matching inner buttons
+   - Proper padding on Bus/Faculty source bar (icon never clips!)
+   - Authentic M3 segmented buttons & sleek 52x30 M3 switch track
+   ========================================================================== */
+html[data-special-theme="pixel"] .badge,
+html[data-special-theme="pixel"] .pill,
+html[data-special-theme="pixel"] .tag,
+html[data-special-theme="pixel"] .planner-tag,
+html[data-special-theme="pixel"] .planner-type,
+html[data-special-theme="pixel"] .planner-badge,
+html[data-special-theme="pixel"] .status-pill {
+  border-radius: 999px !important;
+  padding: 4px 12px !important;
+}
+html[data-special-theme="pixel"] .planner-check,
+html[data-special-theme="pixel"] .planner-row input[type="checkbox"] {
+  border-radius: 6px !important;
+}
+html[data-special-theme="pixel"] .stat-card {
+  border-radius: 20px !important;
+  padding: 16px 20px !important;
+}
+html[data-special-theme="pixel"] .week-nav,
+html[data-special-theme="pixel"] .month-nav {
+  border-radius: 999px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  background: var(--m3-surface-container) !important;
+  border: 1px solid var(--m3-outline-variant, var(--line)) !important;
+}
+html[data-special-theme="pixel"] .week-nav button,
+html[data-special-theme="pixel"] .month-nav button {
+  border-radius: 999px !important;
+}
+html[data-special-theme="pixel"] .faculty-source {
+  border-radius: 20px !important;
+  padding: 12px 20px !important;
+  gap: 12px !important;
+}
+html[data-special-theme="pixel"] .segmented {
+  border-radius: 999px !important;
+  padding: 3px !important;
+  gap: 2px !important;
+  background: var(--m3-surface-container) !important;
+  border: 1px solid var(--m3-outline-variant, var(--line)) !important;
+  overflow: hidden;
+}
+html[data-special-theme="pixel"] .segmented button {
+  border-radius: 999px !important;
+  border: 0 !important;
+  padding: 0 14px !important;
+}
+html[data-special-theme="pixel"] .segmented button.is-active,
+html[data-special-theme="pixel"] .segmented button[aria-pressed="true"] {
+  background: var(--m3-secondary-container) !important;
+  color: var(--m3-on-secondary-container) !important;
+}
+html[data-special-theme="pixel"] label.switch .switch-track {
+  width: 52px !important;
+  height: 30px !important;
+}
+html[data-special-theme="pixel"] label.switch .switch-track::after {
+  top: 3px !important;
+  left: 3px !important;
+  width: 22px !important;
+  height: 22px !important;
+}
+html[data-special-theme="pixel"] label.switch input:checked + .switch-track::after {
+  transform: translateX(22px) !important;
+}
+
+/* ==========================================================================
+   v105: MOBILE SETTINGS HAMBURGER SIDEBAR DRAWER — THEME-SPECIFIC POLISH
+   ========================================================================== */
+@media (max-width: 820px), (max-aspect-ratio: 1/1) {
+  html[data-special-theme]:not([data-special-theme="standard"]) #settings-dialog .settings-nav {
+    background: var(--bg, var(--surface)) !important;
+    border-right: 1px solid var(--line-2, var(--line)) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html[data-special-theme="liquid-glass"][data-theme="dark"] #settings-dialog .settings-nav {
+    background: rgba(24, 24, 28, 0.94) !important;
+    backdrop-filter: blur(28px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 0 22px 22px 0 !important;
+  }
+  html[data-special-theme="liquid-glass"][data-theme="light"] #settings-dialog .settings-nav {
+    background: rgba(248, 248, 252, 0.95) !important;
+    backdrop-filter: blur(28px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+    border-right: 1px solid rgba(0, 0, 0, 0.10) !important;
+    border-radius: 0 22px 22px 0 !important;
+  }
+  html[data-special-theme="pixel"] #settings-dialog .settings-nav {
+    background: var(--m3-surface-container, var(--surface)) !important;
+    border-radius: 0 28px 28px 0 !important;
+    border-right: 0 !important;
+  }
+  html[data-special-theme="pixel"] #settings-dialog .settings-nav-link {
+    border-radius: 999px !important;
+    border-left: 0 !important;
+    padding: 0 18px !important;
+  }
+  html[data-special-theme="pixel"] #settings-dialog .settings-nav-link.is-active {
+    background: var(--m3-secondary-container) !important;
+    color: var(--m3-on-secondary-container) !important;
+  }
+  html[data-special-theme="hacker"] #settings-dialog .settings-nav,
+  html[data-special-theme="code"] #settings-dialog .settings-nav {
+    border-radius: 0 !important;
+  }
+  html[data-special-theme="minimalist"] #settings-dialog .settings-nav {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  html[data-special-theme="code"] .now-countdown,
+  html[data-special-theme="hacker"] .now-countdown {
+    font-size: clamp(32px, 10vw, 46px) !important;
+    letter-spacing: -0.04em !important;
   }
 }

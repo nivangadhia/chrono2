@@ -1,7 +1,7 @@
 /* BCA Chrono service worker: fast shell, offline fallback, no personal data. */
 'use strict';
 
-const VERSION = 'chrono-v80';
+const VERSION = 'chrono-v108';
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 
@@ -9,22 +9,22 @@ const SHELL_FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/design.css?v=80',
-  './css/themes-special.css?v=80',
-  './js/parser.js?v=80',
-  './js/weather.js?v=80',
-  './js/absences.js?v=80',
-  './js/ai.js?v=80',
-  './js/legal.js?v=80',
-  './js/ics.js?v=80',
-  './js/mybca.js?v=80',
-  './js/notifications.js?v=80',
-  './js/setup.js?v=80',
-  './js/pwa.js?v=80',
-  './js/app.js?v=80',
-  './js/interactions.js?v=80',
-  './js/liquid-glass.js?v=80',
-  './js/themes-fx.js?v=80',
+  './css/design.css?v=108',
+  './css/themes-special.css?v=108',
+  './js/parser.js?v=108',
+  './js/weather.js?v=108',
+  './js/absences.js?v=108',
+  './js/ai.js?v=108',
+  './js/legal.js?v=108',
+  './js/ics.js?v=108',
+  './js/mybca.js?v=108',
+  './js/notifications.js?v=108',
+  './js/setup.js?v=108',
+  './js/pwa.js?v=108',
+  './js/app.js?v=108',
+  './js/interactions.js?v=108',
+  './js/liquid-glass.js?v=108',
+  './js/themes-fx.js?v=108',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

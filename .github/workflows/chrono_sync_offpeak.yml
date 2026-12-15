@@ -1,30 +1,20 @@
-name: BCA Teacher Absence Sync (Peak Continuous)
+name: BCA Chrono Absence Sync (Off-Peak)
 
 on:
   schedule:
-    # Weekday morning peak: 12:30 UTC (7:30 AM EST / 8:30 AM EDT), runs 45 min at 2-min intervals
-    - cron: '30 12 * * 1-5'
+    # School hours Mon-Fri (11:00-20:45 UTC = 6:00 AM - 4:45 PM EST / 7:00 AM - 5:45 PM EDT), every 15 min
+    - cron: '*/15 11-20 * * 1-5'
 
   workflow_dispatch:
     inputs:
-      interval:
-        description: 'Continuous polling interval in seconds'
-        required: false
-        default: '120'
-        type: string
-      max_minutes:
-        description: 'Max duration in minutes (defaults to 45 on schedule, 5 on manual trigger)'
-        required: false
-        default: '5'
-        type: string
       force:
-        description: 'Force push to Firebase Firestore (bypass hash check on first cycle)'
+        description: 'Force push to Firebase Firestore (bypass hash check)'
         required: false
         default: true
         type: boolean
 
 concurrency:
-  group: teacher-sync-peak-${{ github.ref }}
+  group: teacher-sync-offpeak-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -32,9 +22,9 @@ permissions:
 
 jobs:
   sync:
-    name: Sync Absences (Peak Continuous)
+    name: Sync Absences (Off-Peak)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -49,7 +39,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r sync/requirements.txt
 
       - name: Install Playwright Chromium
         run: |
@@ -66,33 +56,24 @@ jobs:
           printf '%s' "$CHROME_STATE_JSON" > chrome_state.json
           python -c "import json; d=json.load(open('chrome_state.json', encoding='utf-8-sig')); print(f'Loaded {len(d.get(\"cookies\", []))} cookies from CHROME_STATE_JSON')"
 
-      - name: Run absence sync engine (continuous peak mode)
+      - name: Run absence sync engine (single-shot)
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           GOOGLE_DOC_URL: ${{ secrets.GOOGLE_DOC_URL || 'https://docs.google.com/document/d/e/2PACX-1vRkhySmwAiTtY88tcshckpV4F0vRrULccaGrYl_Sf2ubWpyyXA4l8c-KAOuMzSwFe-qyAQhLqXzVsbA/pub' }}
-          INPUT_INTERVAL: ${{ inputs.interval }}
-          INPUT_MAX_MINUTES: ${{ inputs.max_minutes }}
         run: |
-          INTERVAL_SECONDS="${INPUT_INTERVAL:-120}"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            MAX_MINS="${INPUT_MAX_MINUTES:-5}"
-          else
-            MAX_MINS="45"
-          fi
-          EXTRA_ARGS="--continuous --interval ${INTERVAL_SECONDS} --max-minutes ${MAX_MINS}"
-
+          EXTRA_ARGS="--once"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then
             EXTRA_ARGS="$EXTRA_ARGS --force"
           fi
 
-          echo "Executing: python sync_monitor.py $EXTRA_ARGS"
-          python sync_monitor.py $EXTRA_ARGS
+          echo "Executing: python sync/chrono_absence_sync.py $EXTRA_ARGS"
+          python sync/chrono_absence_sync.py $EXTRA_ARGS
 
       - name: Upload debug artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: debug-artifacts-peak-${{ github.run_id }}
+          name: debug-artifacts-offpeak-${{ github.run_id }}
           path: |
             .debug/
             debug_last_page.html

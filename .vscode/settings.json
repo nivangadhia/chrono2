@@ -1,0 +1,28 @@
+{
+  "files.exclude": {
+    "**/.git": true,
+    "**/.venv": true,
+    "**/.debug": true,
+    "**/.firebase": true,
+    "**/__pycache__": true,
+    "**/*.pyc": true,
+    ".env": true,
+    ".env.example": true,
+    "chrome_state.json": true,
+    "firebase-service-account.json": true,
+    "LICENSE": true,
+    "bca-chrono/.firebaserc": true,
+    "bca-chrono/firebase.json": true,
+    "bca-chrono/firestore.rules": true,
+    "bca-chrono/favicon.ico": true,
+    "bca-chrono/favicon-32.png": true
+  },
+  "search.exclude": {
+    "**/.venv": true,
+    "**/.debug": true,
+    "**/.firebase": true,
+    "**/__pycache__": true,
+    "chrome_state.json": true,
+    "firebase-service-account.json": true
+  }
+}

@@ -17,12 +17,13 @@ import sys
 DEFAULT_TARGET_URL = (
     "https://docs.google.com/document/d/e/2PACX-1vRkhySmwAiTtY88tcshckpV4F0vRrULccaGrYl_Sf2ubWpyyXA4l8c-KAOuMzSwFe-qyAQhLqXzVsbA/pub"
 )
-OUTPUT_STATE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chrome_state.json")
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUTPUT_STATE_PATH = os.path.join(ROOT_DIR, "chrome_state.json")
 
 
 def main():
     print("=" * 80)
-    print("  BCAway Session Capture - Google Workspace Login")
+    print("  BCA Chrono Session Capture - Google Workspace Login")
     print("=" * 80)
     print("\nThis script will open a Chromium browser window.")
     print("1. Log in with your authorized @bergen.org Google Workspace account.")
@@ -43,7 +44,10 @@ def main():
 
     with sync_playwright() as p:
         print("[INFO] Launching Chromium browser (headed mode)...")
-        browser = p.chromium.launch(headless=False)
+        try:
+            browser = p.chromium.launch(headless=False, channel="chrome")
+        except Exception:
+            browser = p.chromium.launch(headless=False)
         context = browser.new_context(
             viewport={"width": 1280, "height": 800},
             user_agent=(
@@ -88,13 +92,44 @@ def main():
     except Exception as e:
         print(f"[WARN] Could not verify JSON structure: {e}")
 
+    # Optionally upload directly to GitHub Actions secret via gh CLI
+    import shutil
+    import subprocess
+    gh_bin = shutil.which("gh")
+    if gh_bin:
+        try:
+            ans = input("\nUpload chrome_state.json to GitHub Secret CHROME_STATE_JSON (nivangadhia/chrono2) now? [Y/n]: ").strip().lower()
+        except EOFError:
+            ans = "n"
+        if ans in ("", "y", "yes"):
+            with open(OUTPUT_STATE_PATH, "rb") as f:
+                res = subprocess.run(
+                    [gh_bin, "secret", "set", "CHROME_STATE_JSON", "--repo", "nivangadhia/chrono2"],
+                    stdin=f,
+                    capture_output=True,
+                    text=True,
+                )
+            if res.returncode == 0:
+                print("[SUCCESS] Updated GitHub Secret CHROME_STATE_JSON on nivangadhia/chrono2!")
+                print("[INFO] Triggering a test run of Off-Peak sync...")
+                subprocess.run(
+                    [gh_bin, "workflow", "run", "chrono_sync_offpeak.yml", "--repo", "nivangadhia/chrono2", "-f", "force=true"],
+                    capture_output=True,
+                    text=True,
+                )
+                print("[DONE] Workflow triggered. Check GitHub Actions in ~45 seconds.\n")
+                return
+            else:
+                print(f"[WARN] Could not auto-upload via gh CLI: {res.stderr.strip()}")
+
     print("\n" + "=" * 80)
     print("  NEXT STEPS (Add to GitHub Secrets)")
     print("=" * 80)
     print("1. Go to your GitHub repository -> Settings -> Secrets and variables -> Actions.")
-    print("2. Create a new repository secret named:")
+    print("2. Update the repository secret named:")
     print("     CHROME_STATE_JSON")
     print("3. Paste the entire content of chrome_state.json as the secret value.")
+    print("   Or run: Get-Content chrome_state.json -Raw | gh secret set CHROME_STATE_JSON --repo nivangadhia/chrono2")
     print("4. Done! The GitHub Actions workflow will authenticate seamlessly.")
     print("=" * 80 + "\n")
 
