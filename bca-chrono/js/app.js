@@ -10374,7 +10374,7 @@ function handleSearchResult(entryId) {
   } else if (entry.id === 'contact') {
     openContact();
   } else if (entry.id === 'github') {
-    window.open('https://github.com/nivangadhia/chronov2', '_blank', 'noopener noreferrer');
+    window.open('https://github.com/nivangadhia/chrono2', '_blank', 'noopener noreferrer');
   }
 }
 

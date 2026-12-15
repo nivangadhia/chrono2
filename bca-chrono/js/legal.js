@@ -9,7 +9,7 @@
   const OPERATOR = 'Nivan Gadhia';
   const PRODUCT = 'BCA Chrono';
   const LOCATION = 'Hackensack, New Jersey, USA';
-  const REPO = 'https://github.com/nivangadhia/chronov2';
+  const REPO = 'https://github.com/nivangadhia/chrono2';
 
   const contactLink = (topic, label) =>
     `<button class="legal-inline-link" type="button" data-action="open-contact" data-topic="${topic}">${label}</button>`;
