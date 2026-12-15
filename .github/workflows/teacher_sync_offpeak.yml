@@ -2,18 +2,15 @@ name: BCA Teacher Absence Sync (Off-Peak)
 
 on:
   schedule:
-    # Weekdays outside 11:00-13:30 UTC peak window.
-    - cron: '*/10 0-10,14-23 * * 1-5'
-    - cron: '30-59/10 13 * * 1-5'
-    # Weekends all day.
-    - cron: '*/10 * * * 0,6'
+    # School hours Mon-Fri (11:00-20:45 UTC = 6:00 AM - 4:45 PM EST / 7:00 AM - 5:45 PM EDT), every 15 min
+    - cron: '*/15 11-20 * * 1-5'
 
   workflow_dispatch:
     inputs:
       force:
-        description: 'Force push to Supabase (bypass hash check)'
+        description: 'Force push to Firebase Firestore (bypass hash check)'
         required: false
-        default: false
+        default: true
         type: boolean
 
 concurrency:
@@ -27,7 +24,7 @@ jobs:
   sync:
     name: Sync Absences (Off-Peak)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -48,15 +45,16 @@ jobs:
         run: |
           playwright install --with-deps chromium
 
-      - name: Restore Chrome session state from secrets
+      - name: Restore & validate Chrome session state from secrets
         env:
           CHROME_STATE_JSON: ${{ secrets.CHROME_STATE_JSON }}
         run: |
           if [ -z "$CHROME_STATE_JSON" ]; then
-            echo "::error::CHROME_STATE_JSON secret is empty or missing! Run capture_session.py locally and set repository secret."
+            echo "::error::CHROME_STATE_JSON secret is empty or missing! Run capture_session.py locally and update CHROME_STATE_JSON."
             exit 1
           fi
           printf '%s' "$CHROME_STATE_JSON" > chrome_state.json
+          python -c "import json; d=json.load(open('chrome_state.json', encoding='utf-8-sig')); print(f'Loaded {len(d.get(\"cookies\", []))} cookies from CHROME_STATE_JSON')"
 
       - name: Run absence sync engine (single-shot)
         env:

@@ -590,8 +590,8 @@ class SyncOrchestrator:
 
 def is_within_peak_window(utc_dt: datetime) -> bool:
     """
-    Peak window is defined as 11:00 AM UTC to 1:30 PM UTC (13:30 UTC),
-    corresponding to 7:00 AM - 9:30 AM EDT on weekdays.
+    Peak window is defined as 11:00 AM UTC to 2:30 PM UTC (14:30 UTC),
+    covering morning absence updates in both EST (6:00-9:30 AM) and EDT (7:00-10:30 AM) on weekdays.
     """
     # 0 = Monday, 4 = Friday
     if utc_dt.weekday() > 4:
@@ -599,7 +599,7 @@ def is_within_peak_window(utc_dt: datetime) -> bool:
 
     current_minutes = utc_dt.hour * 60 + utc_dt.minute
     start_minutes = 11 * 60       # 11:00 UTC
-    end_minutes = 13 * 60 + 30    # 13:30 UTC
+    end_minutes = 14 * 60 + 30    # 14:30 UTC
 
     return start_minutes <= current_minutes < end_minutes
 
@@ -607,43 +607,67 @@ def is_within_peak_window(utc_dt: datetime) -> bool:
 def run_continuous_monitor(
     orchestrator: SyncOrchestrator,
     interval_seconds: int = 60,
-    stop_at_utc_hour: Optional[int] = 13,
+    stop_at_utc_hour: Optional[int] = 14,
     stop_at_utc_minute: Optional[int] = 30,
-) -> None:
+    max_minutes: Optional[int] = None,
+    force_first: bool = False,
+) -> bool:
     """
     Continuous polling loop. Runs every interval_seconds.
-    If stop_at_utc_hour/minute are None, runs indefinitely.
+    Always executes at least one sync cycle so manual triggers never exit silently without syncing.
+    Returns True if at least one cycle succeeded.
     """
+    started_at = time.time()
+    deadline = started_at + (max_minutes * 60) if max_minutes and max_minutes > 0 else None
     end_label = (
-        f"{stop_at_utc_hour:02d}:{stop_at_utc_minute:02d} UTC"
-        if stop_at_utc_hour is not None and stop_at_utc_minute is not None
-        else "indefinite"
+        f"{max_minutes}m max"
+        if max_minutes and max_minutes > 0
+        else (
+            f"{stop_at_utc_hour:02d}:{stop_at_utc_minute:02d} UTC"
+            if stop_at_utc_hour is not None and stop_at_utc_minute is not None
+            else "indefinite"
+        )
     )
     log("=" * 80)
     log(f"STARTING CONTINUOUS MONITOR (Interval: {interval_seconds}s, End: {end_label})")
     log("=" * 80)
 
+    cycle_num = 0
+    any_success = False
+
     while True:
-        if stop_at_utc_hour is not None and stop_at_utc_minute is not None:
+        cycle_num += 1
+        cycle_start = time.time()
+        try:
+            ok = orchestrator.execute_cycle(force=(force_first and cycle_num == 1))
+            if ok:
+                any_success = True
+        except Exception as e:
+            log(f"Cycle encountered an unhandled exception: {e}", "ERROR")
+
+        now_ts = time.time()
+        if deadline is not None and now_ts >= deadline:
+            log(f"Reached max duration ({max_minutes} minutes). Exiting cleanly.")
+            break
+
+        if deadline is None and stop_at_utc_hour is not None and stop_at_utc_minute is not None:
             now_utc = datetime.now(timezone.utc)
             current_minutes = now_utc.hour * 60 + now_utc.minute
             target_minutes = stop_at_utc_hour * 60 + stop_at_utc_minute
-
             if current_minutes >= target_minutes:
                 log(f"Current UTC time ({now_utc.strftime('%H:%M')}) has reached peak window end ({stop_at_utc_hour:02d}:{stop_at_utc_minute:02d}).")
                 log("Peak monitor completed cleanly. Exiting.")
                 break
 
-        cycle_start = time.time()
-        try:
-            orchestrator.execute_cycle()
-        except Exception as e:
-            log(f"Cycle encountered an unhandled exception: {e}", "ERROR")
-
-        elapsed = time.time() - cycle_start
+        elapsed = now_ts - cycle_start
         sleep_duration = max(1.0, float(interval_seconds) - elapsed)
 
-        if stop_at_utc_hour is not None and stop_at_utc_minute is not None:
+        if deadline is not None:
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                break
+            sleep_duration = min(sleep_duration, max(1.0, remaining))
+        elif stop_at_utc_hour is not None and stop_at_utc_minute is not None:
             target_minutes = stop_at_utc_hour * 60 + stop_at_utc_minute
             seconds_until_end = (target_minutes - (datetime.now(timezone.utc).hour * 60 + datetime.now(timezone.utc).minute)) * 60
             if seconds_until_end <= 0:
@@ -652,15 +676,18 @@ def run_continuous_monitor(
 
         time.sleep(sleep_duration)
 
+    return any_success
+
 
 def main():
     parser = argparse.ArgumentParser(description="BCAway Absence Sync Monitor (Firebase Firestore)")
     parser.add_argument("--once", action="store_true", help="Run a single scrape and sync cycle then exit.")
     parser.add_argument("--continuous", action="store_true", help="Force continuous monitoring loop.")
     parser.add_argument("--interval", type=int, default=60, help="Loop interval in seconds (default: 60).")
+    parser.add_argument("--max-minutes", type=int, default=0, help="Optional maximum runtime in minutes for continuous mode.")
     parser.add_argument("--force", action="store_true", help="Bypass hash check and force push to Firestore.")
     parser.add_argument("--dry-run", action="store_true", help="Scrape and print parsed absences without writing to Firestore.")
-    parser.add_argument("--no-stop", action="store_true", help="In continuous mode, run indefinitely instead of stopping at 13:30 UTC.")
+    parser.add_argument("--no-stop", action="store_true", help="In continuous mode, run indefinitely instead of stopping at peak end.")
     args = parser.parse_args()
 
     # Load and validate settings
@@ -699,20 +726,28 @@ def main():
 
     if args.continuous:
         log("Running in explicit continuous mode (--continuous)...")
-        run_continuous_monitor(
+        ok = run_continuous_monitor(
             orchestrator,
             interval_seconds=args.interval,
-            stop_at_utc_hour=None if args.no_stop else 13,
+            stop_at_utc_hour=None if args.no_stop else 14,
             stop_at_utc_minute=None if args.no_stop else 30,
+            max_minutes=args.max_minutes if args.max_minutes > 0 else None,
+            force_first=args.force,
         )
-        sys.exit(0)
+        sys.exit(0 if ok else 1)
 
     # Auto-detection mode:
-    # If currently in peak window -> run continuous loop until 13:30 UTC
+    # If currently in peak window -> run continuous loop until 14:30 UTC
     # Otherwise -> run single-shot cycle
     if in_peak:
-        log(f"Auto-mode: Current time ({now_utc.strftime('%H:%M')} UTC) is inside peak window (11:00-13:30 UTC).")
-        run_continuous_monitor(orchestrator, interval_seconds=args.interval)
+        log(f"Auto-mode: Current time ({now_utc.strftime('%H:%M')} UTC) is inside peak window (11:00-14:30 UTC).")
+        ok = run_continuous_monitor(
+            orchestrator,
+            interval_seconds=args.interval,
+            max_minutes=args.max_minutes if args.max_minutes > 0 else None,
+            force_first=args.force,
+        )
+        sys.exit(0 if ok else 1)
     else:
         log(f"Auto-mode: Current time ({now_utc.strftime('%H:%M')} UTC) is outside peak window. Executing single cycle.")
         success = orchestrator.execute_cycle(force=args.force)

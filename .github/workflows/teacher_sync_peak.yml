@@ -2,20 +2,25 @@ name: BCA Teacher Absence Sync (Peak Continuous)
 
 on:
   schedule:
-    # Start of weekday peak window (11:00 UTC).
-    - cron: '0 11 * * 1-5'
+    # Weekday morning peak: 12:30 UTC (7:30 AM EST / 8:30 AM EDT), runs 45 min at 2-min intervals
+    - cron: '30 12 * * 1-5'
 
   workflow_dispatch:
     inputs:
       interval:
         description: 'Continuous polling interval in seconds'
         required: false
-        default: '60'
+        default: '120'
+        type: string
+      max_minutes:
+        description: 'Max duration in minutes (defaults to 45 on schedule, 5 on manual trigger)'
+        required: false
+        default: '5'
         type: string
       force:
-        description: 'Force push to Supabase (bypass hash check on first cycle)'
+        description: 'Force push to Firebase Firestore (bypass hash check on first cycle)'
         required: false
-        default: false
+        default: true
         type: boolean
 
 concurrency:
@@ -29,7 +34,7 @@ jobs:
   sync:
     name: Sync Absences (Peak Continuous)
     runs-on: ubuntu-latest
-    timeout-minutes: 165
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
@@ -50,24 +55,31 @@ jobs:
         run: |
           playwright install --with-deps chromium
 
-      - name: Restore Chrome session state from secrets
+      - name: Restore & validate Chrome session state from secrets
         env:
           CHROME_STATE_JSON: ${{ secrets.CHROME_STATE_JSON }}
         run: |
           if [ -z "$CHROME_STATE_JSON" ]; then
-            echo "::error::CHROME_STATE_JSON secret is empty or missing! Run capture_session.py locally and set repository secret."
+            echo "::error::CHROME_STATE_JSON secret is empty or missing! Run capture_session.py locally and update CHROME_STATE_JSON."
             exit 1
           fi
           printf '%s' "$CHROME_STATE_JSON" > chrome_state.json
+          python -c "import json; d=json.load(open('chrome_state.json', encoding='utf-8-sig')); print(f'Loaded {len(d.get(\"cookies\", []))} cookies from CHROME_STATE_JSON')"
 
       - name: Run absence sync engine (continuous peak mode)
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           GOOGLE_DOC_URL: ${{ secrets.GOOGLE_DOC_URL || 'https://docs.google.com/document/d/e/2PACX-1vRkhySmwAiTtY88tcshckpV4F0vRrULccaGrYl_Sf2ubWpyyXA4l8c-KAOuMzSwFe-qyAQhLqXzVsbA/pub' }}
           INPUT_INTERVAL: ${{ inputs.interval }}
+          INPUT_MAX_MINUTES: ${{ inputs.max_minutes }}
         run: |
-          INTERVAL_SECONDS="${INPUT_INTERVAL:-60}"
-          EXTRA_ARGS="--continuous --interval ${INTERVAL_SECONDS}"
+          INTERVAL_SECONDS="${INPUT_INTERVAL:-120}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MAX_MINS="${INPUT_MAX_MINUTES:-5}"
+          else
+            MAX_MINS="45"
+          fi
+          EXTRA_ARGS="--continuous --interval ${INTERVAL_SECONDS} --max-minutes ${MAX_MINS}"
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then
             EXTRA_ARGS="$EXTRA_ARGS --force"
