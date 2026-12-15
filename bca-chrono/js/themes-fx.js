@@ -184,6 +184,96 @@
       `;
     }
 
+    if (theme === 'valentines') {
+      const hearts = Array.from({ length: 18 }, (_, i) => {
+        const x = 40 + i * 80;
+        const c = i % 2 === 0 ? '#ff4d88' : '#f472b6';
+        return `
+          <path d="M${x - 40},2 Q${x},20 ${x + 40},2" stroke="#fb7185" stroke-width="2" fill="none" opacity="0.7"/>
+          <path d="M${x},25 C${x + 10},16 ${x + 5},8 ${x},14 C${x - 5},8 ${x - 10},16 ${x},25 Z" fill="${c}"/>
+        `;
+      }).join('');
+      return `<svg class="holiday-top-svg" viewBox="0 0 1440 36" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${hearts}</svg>`;
+    }
+
+    if (theme === 'pi-day') {
+      return `
+        <div class="holiday-marquee-bar pi-marquee" aria-hidden="true">
+          <span>π = 3.141592653589793238462643383279502884197169399375105820974944</span>
+          <span>//</span>
+          <span>C = 2πr</span>
+          <span>//</span>
+          <span>e^(iπ) + 1 = 0</span>
+        </div>
+      `;
+    }
+
+    if (theme === 'april-fools') {
+      return `
+        <div class="holiday-marquee-bar fools-marquee" aria-hidden="true">
+          <span>SYSTEM ALERT: GRAVITY OPTIONAL</span>
+          <span>//</span>
+          <span>ALL PERIODS CONVERTED TO RECESS</span>
+          <span>//</span>
+          <span>TAP FOR CHAOS CONFETTI</span>
+        </div>
+      `;
+    }
+
+    if (theme === 'easter') {
+      const eggs = Array.from({ length: 18 }, (_, i) => {
+        const x = 40 + i * 80;
+        const c = ['#f9a8d4', '#a7f3d0', '#c4b5fd', '#fde68a'][i % 4];
+        return `
+          <path d="M${x - 40},2 Q${x},18 ${x + 40},2" stroke="#86efac" stroke-width="2" fill="none"/>
+          <ellipse cx="${x}" cy="20" rx="6.5" ry="9" fill="${c}" stroke="#ffffff" stroke-width="1.2"/>
+        `;
+      }).join('');
+      return `<svg class="holiday-top-svg" viewBox="0 0 1440 36" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${eggs}</svg>`;
+    }
+
+    if (theme === 'cinco-de-mayo') {
+      const flags = Array.from({ length: 24 }, (_, i) => {
+        const x = i * 60;
+        const c = ['#16a34a', '#ffffff', '#ef4444', '#f59e0b'][i % 4];
+        return `<polygon points="${x},0 ${x + 60},0 ${x + 30},30" fill="${c}" opacity="0.9"/><circle cx="${x + 30}" cy="11" r="4" fill="#180d0b" opacity="0.35"/>`;
+      }).join('');
+      return `<svg class="holiday-top-svg" viewBox="0 0 1440 36" preserveAspectRatio="none" aria-hidden="true">${flags}</svg>`;
+    }
+
+    if (theme === 'juneteenth') {
+      return `
+        <div class="holiday-marquee-bar juneteenth-marquee" aria-hidden="true">
+          <span>JUNE 19 · FREEDOM DAY</span>
+          <span>//</span>
+          <span>HONOR · CELEBRATE · RADIATE</span>
+          <span>//</span>
+          <span>TAP FOR LIBERATION SPARKS</span>
+        </div>
+      `;
+    }
+
+    if (theme === 'independence-day') {
+      const bunting = Array.from({ length: 18 }, (_, i) => {
+        const x = i * 80;
+        const c = ['#ef4444', '#ffffff', '#2563eb'][i % 3];
+        return `
+          <path d="M${x},0 Q${x + 40},34 ${x + 80},0 Z" fill="${c}" opacity="0.9"/>
+          <polygon points="${x + 40},10 ${x + 42},16 ${x + 48},16 ${x + 43},20 ${x + 45},26 ${x + 40},22 ${x + 35},26 ${x + 37},20 ${x + 32},16 ${x + 38},16" fill="#0b1836" opacity="0.65"/>
+        `;
+      }).join('');
+      return `<svg class="holiday-top-svg" viewBox="0 0 1440 36" preserveAspectRatio="none" aria-hidden="true">${bunting}</svg>`;
+    }
+
+    if (theme === 'back-to-school') {
+      const ticks = Array.from({ length: 72 }, (_, i) => {
+        const x = i * 20;
+        const h = i % 4 === 0 ? 18 : 9;
+        return `<line x1="${x}" y1="36" x2="${x}" y2="${36 - h}" stroke="#1f2937" stroke-width="1.5"/>`;
+      }).join('');
+      return `<svg class="holiday-top-svg ruler-bar" viewBox="0 0 1440 36" preserveAspectRatio="none" aria-hidden="true"><rect width="1440" height="36" fill="#fbbf24"/>${ticks}</svg>`;
+    }
+
     if (theme === 'code') {
       const tabs = [
         { route: 'today', file: 'today.tsx', ext: 'TSX', cls: 'vscode-ext-ts' },
@@ -398,6 +488,91 @@
 
     if (theme === 'hacker') {
       return `<div class="hacker-radar" aria-hidden="true"></div>`;
+    }
+
+    if (theme === 'valentines') {
+      const glow = isLight ? 'rgba(219,39,119,0.14)' : 'rgba(255,77,136,0.22)';
+      return `
+        <svg viewBox="0 0 180 180" style="position:fixed;top:48px;right:4%;width:150px;height:150px;pointer-events:none;opacity:0.85" aria-hidden="true">
+          <circle cx="90" cy="90" r="78" fill="${glow}"/>
+          <path d="M90 142s-48-30-58-58A33 33 0 0 1 90 54a33 33 0 0 1 58 30c-10 28-58 58-58 58Z" fill="#ff4d88" opacity="0.28" stroke="#fb7185" stroke-width="2"/>
+        </svg>
+        <svg class="theme-deco-bottom" viewBox="0 0 1440 190" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,150 Q360,80 720,150 T1440,120 L1440,190 L0,190 Z" fill="${glow}"/>
+        </svg>
+      `;
+    }
+
+    if (theme === 'pi-day') {
+      const stroke = isLight ? 'rgba(2,132,199,0.22)' : 'rgba(56,189,248,0.22)';
+      return `
+        <svg viewBox="0 0 320 320" style="position:fixed;bottom:24px;right:24px;width:280px;height:280px;pointer-events:none;opacity:0.8" aria-hidden="true">
+          <circle cx="160" cy="160" r="140" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-dasharray="8 6"/>
+          <circle cx="160" cy="160" r="96" fill="none" stroke="${stroke}" stroke-width="1.5"/>
+          <path d="M160 20v280M20 160h280" stroke="${stroke}" stroke-width="1"/>
+          <path d="M108 112h104M140 112v96M184 112v74a18 18 0 0 0 28 14" fill="none" stroke="${stroke}" stroke-width="10" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    if (theme === 'april-fools') {
+      return `
+        <svg class="theme-deco-bottom" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,130 L120,90 L240,145 L360,80 L480,140 L600,85 L720,145 L840,78 L960,140 L1080,88 L1200,142 L1320,84 L1440,130 L1440,180 L0,180 Z" fill="${isLight ? 'rgba(147,51,234,0.14)' : 'rgba(250,204,21,0.16)'}"/>
+        </svg>
+      `;
+    }
+
+    if (theme === 'easter') {
+      const hill = isLight ? 'rgba(34,197,94,0.18)' : 'rgba(167,243,208,0.14)';
+      return `
+        <svg class="theme-deco-bottom" viewBox="0 0 1440 190" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,150 Q320,85 720,145 T1440,120 L1440,190 L0,190 Z" fill="${hill}"/>
+          <g transform="translate(1220, 62)">
+            <ellipse cx="36" cy="54" rx="28" ry="38" fill="#f9a8d4" opacity="0.55"/>
+            <ellipse cx="96" cy="60" rx="26" ry="34" fill="#c4b5fd" opacity="0.55"/>
+            <ellipse cx="152" cy="56" rx="24" ry="32" fill="#fde68a" opacity="0.55"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    if (theme === 'cinco-de-mayo') {
+      return `
+        <svg class="theme-deco-bottom" viewBox="0 0 1440 190" preserveAspectRatio="none" aria-hidden="true">
+          <circle cx="1290" cy="115" r="72" fill="rgba(245,158,11,0.28)"/>
+          <path d="M0,155 Q400,110 820,160 T1440,135 L1440,190 L0,190 Z" fill="rgba(22,163,74,0.20)"/>
+        </svg>
+      `;
+    }
+
+    if (theme === 'juneteenth') {
+      return `
+        <svg viewBox="0 0 360 360" style="position:fixed;bottom:-80px;right:-60px;width:360px;height:360px;pointer-events:none;opacity:0.45" aria-hidden="true">
+          <g transform="translate(180,180)">
+            ${Array.from({ length: 16 }, (_, i) => `<polygon points="0,0 -14,-180 14,-180" fill="${['#ef4444', '#eab308', '#22c55e'][i % 3]}" opacity="0.22" transform="rotate(${i * 22.5})"/>`).join('')}
+            <path d="M0,-58 L15,-18 L57,-18 L23,7 L36,48 L0,23 L-36,48 L-23,7 L-57,-18 L-15,-18 Z" fill="#eab308" opacity="0.45"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    if (theme === 'independence-day') {
+      return `
+        <svg class="theme-deco-bottom" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,180 L0,135 Q240,115 480,145 T960,135 T1440,140 L1440,180 Z" fill="rgba(239,68,68,0.18)"/>
+          <path d="M0,180 L0,152 Q360,130 720,158 T1440,148 L1440,180 Z" fill="rgba(59,130,246,0.22)"/>
+        </svg>
+      `;
+    }
+
+    if (theme === 'back-to-school') {
+      return `
+        <svg viewBox="0 0 160 160" style="position:fixed;bottom:24px;right:24px;width:140px;height:140px;pointer-events:none;opacity:0.4" aria-hidden="true">
+          <polygon points="10,150 150,150 10,10" fill="none" stroke="#f59e0b" stroke-width="4"/>
+          <polygon points="34,126 98,126 34,62" fill="none" stroke="#34d399" stroke-width="2.5"/>
+        </svg>
+      `;
     }
 
     return '';
@@ -824,11 +999,11 @@
     }
 
     if (theme === 'valentines') {
-      const cols = isLight ? ['#e11d48', '#db2777', '#f43f5e'] : ['#ff4d88', '#fb7185', '#f472b6'];
-      const hearts = Array.from({ length: 28 }, () => ({
+      const cols = isLight ? ['#e11d48', '#db2777', '#f43f5e', '#fb7185'] : ['#ff4d88', '#fb7185', '#f472b6', '#fda4af'];
+      const hearts = Array.from({ length: 54 }, () => ({
         x: Math.random() * bgCanvas.width, y: Math.random() * bgCanvas.height,
-        vy: -(0.7 + Math.random() * 1.4), s: 5 + Math.random() * 7,
-        p: Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)]
+        vy: -(0.8 + Math.random() * 1.8), s: 5 + Math.random() * 9,
+        p: Math.random() * 6, sp: Math.random() * 0.06, c: cols[Math.floor(Math.random() * cols.length)]
       }));
       function drawHearts(now) {
         if (!bgCanvas) return;
@@ -836,12 +1011,12 @@
         if (document.hidden || now - lastBg < FRAME_MS) return;
         lastBg = now;
         ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
-        ctx.globalAlpha = isLight ? 0.45 : 0.62;
+        ctx.globalAlpha = isLight ? 0.55 : 0.72;
         for (let i = 0; i < hearts.length; i += 1) {
           const h = hearts[i];
-          h.p += 0.04; h.y += h.vy; h.x += Math.sin(h.p) * 0.6;
-          if (h.y < -18) { h.y = bgCanvas.height + 18; h.x = Math.random() * bgCanvas.width; }
-          ctx.save(); ctx.translate(h.x, h.y); ctx.fillStyle = h.c;
+          h.p += 0.045; h.y += h.vy; h.x += Math.sin(h.p) * 0.9;
+          if (h.y < -20) { h.y = bgCanvas.height + 20; h.x = Math.random() * bgCanvas.width; }
+          ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(Math.sin(h.p) * 0.18); ctx.fillStyle = h.c;
           ctx.beginPath();
           ctx.moveTo(0, h.s * 0.7);
           ctx.bezierCurveTo(h.s * 1.3, -h.s * 0.2, h.s * 0.7, -h.s * 1.1, 0, -h.s * 0.35);
@@ -855,12 +1030,12 @@
     }
 
     if (theme === 'pi-day') {
-      const tokens = ['π', '3.14', '159', '265', '2πr', 'πr²'];
-      const col = isLight ? 'rgba(2, 132, 199, 0.34)' : 'rgba(56, 189, 248, 0.34)';
-      const items = Array.from({ length: 24 }, (_, idx) => ({
+      const tokens = ['π', '3.14159', '26535', '2πr', 'πr²', 'τ=2π', 'e^iπ=-1', '355/113'];
+      const col = isLight ? 'rgba(2, 132, 199, 0.44)' : 'rgba(56, 189, 248, 0.44)';
+      const items = Array.from({ length: 42 }, (_, idx) => ({
         x: Math.random() * bgCanvas.width, y: Math.random() * bgCanvas.height,
-        vy: -(0.4 + Math.random() * 0.9), vx: (Math.random() - 0.5) * 0.4,
-        t: tokens[idx % tokens.length], fs: 11 + Math.random() * 10
+        vy: -(0.6 + Math.random() * 1.2), vx: (Math.random() - 0.5) * 0.6,
+        t: tokens[idx % tokens.length], fs: 11 + Math.random() * 13
       }));
       function drawPi(now) {
         if (!bgCanvas) return;
@@ -872,8 +1047,8 @@
         for (let i = 0; i < items.length; i += 1) {
           const it = items[i];
           it.y += it.vy; it.x += it.vx;
-          if (it.y < -20) { it.y = bgCanvas.height + 20; it.x = Math.random() * bgCanvas.width; }
-          ctx.font = `600 ${it.fs}px ui-monospace, monospace`;
+          if (it.y < -24) { it.y = bgCanvas.height + 24; it.x = Math.random() * bgCanvas.width; }
+          ctx.font = `700 ${it.fs}px ui-monospace, monospace`;
           ctx.fillText(it.t, it.x, it.y);
         }
       }
@@ -883,16 +1058,16 @@
 
     if (['april-fools', 'cinco-de-mayo', 'easter'].includes(theme)) {
       const palMap = {
-        'april-fools': ['#facc15', '#a855f7', '#22c55e', '#f43f5e'],
-        'cinco-de-mayo': ['#16a34a', '#ffffff', '#ef4444', '#f59e0b'],
-        easter: ['#f9a8d4', '#a7f3d0', '#c4b5fd', '#fde68a']
+        'april-fools': ['#facc15', '#a855f7', '#22c55e', '#f43f5e', '#38bdf8'],
+        'cinco-de-mayo': ['#16a34a', '#ffffff', '#ef4444', '#f59e0b', '#ec4899'],
+        easter: ['#f9a8d4', '#a7f3d0', '#c4b5fd', '#fde68a', '#93c5fd']
       };
       const pal = palMap[theme];
-      const bits = Array.from({ length: 34 }, () => ({
+      const bits = Array.from({ length: 64 }, () => ({
         x: Math.random() * bgCanvas.width, y: Math.random() * bgCanvas.height,
-        vy: 0.9 + Math.random() * 1.6, vx: (Math.random() - 0.5) * 1.0,
-        r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.09,
-        w: 4 + Math.random() * 5, h: 3 + Math.random() * 4,
+        vy: 1.1 + Math.random() * 2.1, vx: (Math.random() - 0.5) * 1.4,
+        r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.12,
+        w: 5 + Math.random() * 6, h: 4 + Math.random() * 5,
         c: pal[Math.floor(Math.random() * pal.length)]
       }));
       function drawFestiveBits(now) {
@@ -901,14 +1076,14 @@
         if (document.hidden || now - lastBg < FRAME_MS) return;
         lastBg = now;
         ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
-        ctx.globalAlpha = isLight ? 0.58 : 0.68;
+        ctx.globalAlpha = isLight ? 0.68 : 0.78;
         for (let i = 0; i < bits.length; i += 1) {
           const b = bits[i];
-          b.y += b.vy; b.x += b.vx + Math.sin(b.r) * 0.5; b.r += b.vr;
-          if (b.y > bgCanvas.height + 14) { b.y = -14; b.x = Math.random() * bgCanvas.width; }
+          b.y += b.vy; b.x += b.vx + Math.sin(b.r) * 0.7; b.r += b.vr;
+          if (b.y > bgCanvas.height + 16) { b.y = -16; b.x = Math.random() * bgCanvas.width; }
           ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.fillStyle = b.c;
           if (theme === 'easter') {
-            ctx.beginPath(); ctx.ellipse(0, 0, b.w * 0.5, b.w * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(0, 0, b.w * 0.52, b.w * 0.75, 0, 0, Math.PI * 2); ctx.fill();
           } else {
             ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
           }
@@ -922,17 +1097,17 @@
 
     if (theme === 'independence-day' || theme === 'juneteenth') {
       const pal = theme === 'independence-day'
-        ? ['#ef4444', '#ffffff', '#3b82f6']
-        : ['#ef4444', '#eab308', '#22c55e'];
+        ? ['#ef4444', '#ffffff', '#3b82f6', '#fbbf24']
+        : ['#ef4444', '#eab308', '#22c55e', '#ffffff'];
       const sparks = [];
       let nextBurst = 0;
       function spawnBurst() {
-        const cx = (0.15 + Math.random() * 0.7) * bgCanvas.width;
-        const cy = (0.15 + Math.random() * 0.5) * bgCanvas.height;
+        const cx = (0.1 + Math.random() * 0.8) * bgCanvas.width;
+        const cy = (0.1 + Math.random() * 0.55) * bgCanvas.height;
         const col = pal[Math.floor(Math.random() * pal.length)];
-        for (let i = 0; i < 24; i += 1) {
-          const a = (Math.PI * 2 * i) / 24 + Math.random() * 0.12;
-          const sp = 1.4 + Math.random() * 3.0;
+        for (let i = 0; i < 38; i += 1) {
+          const a = (Math.PI * 2 * i) / 38 + Math.random() * 0.1;
+          const sp = 1.6 + Math.random() * 3.8;
           sparks.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, a: 1, c: col });
         }
       }
@@ -942,14 +1117,14 @@
         if (document.hidden || now - lastBg < FRAME_MS) return;
         lastBg = now;
         ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
-        if (now > nextBurst) { spawnBurst(); nextBurst = now + 900 + Math.random() * 900; }
+        if (now > nextBurst) { spawnBurst(); nextBurst = now + 520 + Math.random() * 650; }
         for (let i = sparks.length - 1; i >= 0; i -= 1) {
           const s = sparks[i];
-          s.x += s.vx; s.y += s.vy; s.vy += 0.04; s.a -= 0.025;
+          s.x += s.vx; s.y += s.vy; s.vy += 0.045; s.a -= 0.022;
           if (s.a <= 0) { sparks.splice(i, 1); continue; }
-          ctx.globalAlpha = s.a * (isLight ? 0.65 : 0.85);
+          ctx.globalAlpha = s.a * (isLight ? 0.72 : 0.92);
           ctx.fillStyle = s.c;
-          ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2); ctx.fill();
         }
         ctx.globalAlpha = 1;
       }
@@ -958,10 +1133,11 @@
     }
 
     if (theme === 'back-to-school') {
-      const col = isLight ? 'rgba(217, 119, 6, 0.35)' : 'rgba(251, 191, 36, 0.35)';
-      const dots = Array.from({ length: 22 }, () => ({
+      const cols = isLight ? ['#d97706', '#059669', '#2563eb'] : ['#fbbf24', '#34d399', '#60a5fa'];
+      const items = Array.from({ length: 40 }, () => ({
         x: Math.random() * bgCanvas.width, y: Math.random() * bgCanvas.height,
-        vy: -(0.35 + Math.random() * 0.7), r: 1.5 + Math.random() * 2.4
+        vy: -(0.5 + Math.random() * 1.1), vx: (Math.random() - 0.5) * 0.6,
+        r: 3 + Math.random() * 4, rot: Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)]
       }));
       function drawChalk(now) {
         if (!bgCanvas) return;
@@ -969,13 +1145,16 @@
         if (document.hidden || now - lastBg < FRAME_MS) return;
         lastBg = now;
         ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
-        ctx.fillStyle = col;
-        for (let i = 0; i < dots.length; i += 1) {
-          const d = dots[i];
-          d.y += d.vy;
-          if (d.y < -10) { d.y = bgCanvas.height + 10; d.x = Math.random() * bgCanvas.width; }
-          ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = isLight ? 0.45 : 0.55;
+        for (let i = 0; i < items.length; i += 1) {
+          const d = items[i];
+          d.y += d.vy; d.x += d.vx; d.rot += 0.03;
+          if (d.y < -14) { d.y = bgCanvas.height + 14; d.x = Math.random() * bgCanvas.width; }
+          ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot); ctx.fillStyle = d.c;
+          ctx.fillRect(-d.r, -d.r, d.r * 2, d.r * 2);
+          ctx.restore();
         }
+        ctx.globalAlpha = 1;
       }
       bgRaf = requestAnimationFrame(drawChalk);
     }

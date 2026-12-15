@@ -4191,3 +4191,188 @@ html[data-special-theme="back-to-school"][data-theme="light"] {
   --accent: #d97706; --accent-ink: #ffffff; --accent-text: #b45309;
   --accent-soft: rgba(217, 119, 6, 0.12); --accent-line: rgba(217, 119, 6, 0.38);
 }
+
+
+/* ==========================================================================
+   v111: OVER-THE-TOP VISUALS FOR ALL 8 NEW HOLIDAY THEMES
+   Top Banners, Blueprint/Notebook Textures, Glowing Cards, & SVG Page Badges
+   ========================================================================== */
+html[data-special-theme="valentines"],
+html[data-special-theme="pi-day"],
+html[data-special-theme="april-fools"],
+html[data-special-theme="easter"],
+html[data-special-theme="cinco-de-mayo"],
+html[data-special-theme="juneteenth"],
+html[data-special-theme="independence-day"],
+html[data-special-theme="back-to-school"] {
+  --theme-top-offset: 36px;
+}
+
+html[data-special-theme="valentines"] .sidebar,
+html[data-special-theme="pi-day"] .sidebar,
+html[data-special-theme="april-fools"] .sidebar,
+html[data-special-theme="easter"] .sidebar,
+html[data-special-theme="cinco-de-mayo"] .sidebar,
+html[data-special-theme="juneteenth"] .sidebar,
+html[data-special-theme="independence-day"] .sidebar,
+html[data-special-theme="back-to-school"] .sidebar,
+html[data-special-theme="valentines"] .topbar,
+html[data-special-theme="pi-day"] .topbar,
+html[data-special-theme="april-fools"] .topbar,
+html[data-special-theme="easter"] .topbar,
+html[data-special-theme="cinco-de-mayo"] .topbar,
+html[data-special-theme="juneteenth"] .topbar,
+html[data-special-theme="independence-day"] .topbar,
+html[data-special-theme="back-to-school"] .topbar {
+  top: var(--theme-top-offset, 0px) !important;
+}
+
+@media (max-width: 820px), (max-aspect-ratio: 1/1) {
+  html[data-special-theme="valentines"] .topbar,
+  html[data-special-theme="pi-day"] .topbar,
+  html[data-special-theme="april-fools"] .topbar,
+  html[data-special-theme="easter"] .topbar,
+  html[data-special-theme="cinco-de-mayo"] .topbar,
+  html[data-special-theme="juneteenth"] .topbar,
+  html[data-special-theme="independence-day"] .topbar,
+  html[data-special-theme="back-to-school"] .topbar {
+    top: 0 !important;
+  }
+}
+
+.holiday-top-svg {
+  width: 100%;
+  height: 36px;
+  display: block;
+  pointer-events: none;
+}
+
+.holiday-marquee-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 36px;
+  padding: 0 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pi-marquee {
+  background: linear-gradient(90deg, #07131d, #0f2942, #07131d);
+  border-bottom: 1.5px solid #38bdf8;
+  color: #7dd3fc;
+}
+html[data-theme="light"] .pi-marquee {
+  background: linear-gradient(90deg, #e0f2fe, #bae6fd, #e0f2fe);
+  border-bottom-color: #0284c7;
+  color: #075985;
+}
+
+.fools-marquee {
+  background: repeating-linear-gradient(-45deg, #2e1065 0 18px, #4c1d95 18px 36px);
+  border-bottom: 2px solid #facc15;
+  color: #fde047;
+}
+html[data-theme="light"] .fools-marquee {
+  background: repeating-linear-gradient(-45deg, #f3e8ff 0 18px, #e9d5ff 18px 36px);
+  border-bottom-color: #9333ea;
+  color: #6b21a8;
+}
+
+.juneteenth-marquee {
+  background: linear-gradient(90deg, #7f1d1d, #140b0b 45%, #14532d);
+  border-bottom: 1.5px solid #eab308;
+  color: #fde047;
+}
+html[data-theme="light"] .juneteenth-marquee {
+  background: linear-gradient(90deg, #fee2e2, #fef9c3 50%, #dcfce7);
+  border-bottom-color: #b91c1c;
+  color: #7f1d1d;
+}
+
+/* Blueprint grid for Pi Day */
+html[data-special-theme="pi-day"] body {
+  background-image:
+    linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px) !important;
+  background-size: 28px 28px !important;
+}
+
+/* Ruled notebook lines for Back to School */
+html[data-special-theme="back-to-school"] body {
+  background-image: linear-gradient(to bottom, rgba(245, 158, 11, 0.07) 1px, transparent 1px) !important;
+  background-size: 100% 32px !important;
+}
+
+/* Expressive Now Cards & Primary Buttons */
+html[data-special-theme="valentines"] .now-card {
+  box-shadow: 0 16px 42px rgba(255, 77, 136, 0.22), inset 0 1px 0 rgba(255, 182, 213, 0.25) !important;
+}
+html[data-special-theme="april-fools"] .now-card {
+  border: 2px dashed var(--accent) !important;
+  box-shadow: 0 16px 40px rgba(168, 85, 247, 0.24) !important;
+}
+html[data-special-theme="cinco-de-mayo"] .now-card {
+  border-top: 4px solid #16a34a !important;
+  border-bottom: 4px solid #ef4444 !important;
+}
+html[data-special-theme="juneteenth"] .now-card {
+  border-top: 3px solid #dc2626 !important;
+  border-bottom: 3px solid #16a34a !important;
+  box-shadow: 0 16px 42px rgba(234, 179, 8, 0.18) !important;
+}
+html[data-special-theme="independence-day"] .now-card {
+  border: 1.5px solid rgba(239, 68, 68, 0.48) !important;
+  box-shadow: 0 16px 44px rgba(37, 99, 235, 0.24) !important;
+}
+
+/* Vector SVG Page Title Badges (Zero Emojis) */
+html[data-special-theme="valentines"] .page-title::after,
+html[data-special-theme="pi-day"] .page-title::after,
+html[data-special-theme="april-fools"] .page-title::after,
+html[data-special-theme="easter"] .page-title::after,
+html[data-special-theme="cinco-de-mayo"] .page-title::after,
+html[data-special-theme="juneteenth"] .page-title::after,
+html[data-special-theme="independence-day"] .page-title::after,
+html[data-special-theme="back-to-school"] .page-title::after {
+  content: '';
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.24em;
+  vertical-align: -0.08em;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+html[data-special-theme="valentines"] .page-title::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ff4d88'%3E%3Cpath d='M12 20.5s-7.5-4.7-9.2-9A5.2 5.2 0 0 1 12 6.6a5.2 5.2 0 0 1 9.2 4.9c-1.7 4.3-9.2 9-9.2 9Z'/%3E%3C/svg%3E");
+}
+html[data-special-theme="pi-day"] .page-title::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7v11M15 7v8.5a2.5 2.5 0 0 0 4 2'/%3E%3C/svg%3E");
+}
+html[data-special-theme="april-fools"] .page-title::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23facc15'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='9' cy='10' r='1.3' fill='%231a0b2e'/%3E%3Ccircle cx='15' cy='10' r='1.3' fill='%231a0b2e'/%3E%3Cpath d='M8.5 14.5c1.5 2.4 5.5 2.4 7 0' stroke='%231a0b2e' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-special-theme="easter"] .page-title::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f9a8d4' stroke='%23a7f3d0' stroke-width='1.5'%3E%3Cpath d='M12 3c4 0 6.5 6 6.5 10.8a6.5 6.5 0 1 1-13 0C5.5 9 8 3 12 3Z'/%3E%3C/svg%3E");
+}
+html[data-special-theme="cinco-de-mayo"] .page-title::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='3' y='5' width='6' height='14' rx='1.5' fill='%2316a34a'/%3E%3Crect x='9' y='5' width='6' height='14' fill='%23ffffff'/%3E%3Crect x='15' y='5' width='6' height='14' rx='1.5' fill='%23ef4444'/%3E%3C/svg%3E");
+}
+html[data-special-theme="juneteenth"] .page-title::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23eab308'%3E%3Cpath d='M12 2.5l2.5 6.4 6.8.5-5.2 4.4 1.7 6.7L12 16.9l-5.8 3.6 1.7-6.7-5.2-4.4 6.8-.5L12 2.5Z'/%3E%3C/svg%3E");
+}
+html[data-special-theme="independence-day"] .page-title::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ef4444' stroke='%23ffffff' stroke-width='1.3'%3E%3Cpath d='M12 2.5l2.5 6.4 6.8.5-5.2 4.4 1.7 6.7L12 16.9l-5.8 3.6 1.7-6.7-5.2-4.4 6.8-.5L12 2.5Z'/%3E%3C/svg%3E");
+}
+html[data-special-theme="back-to-school"] .page-title::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f59e0b' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5V6.5A2.5 2.5 0 0 1 6.5 4H20v16H6.5a2.5 2.5 0 0 0-2.5 2.5Z'/%3E%3Cpath d='M8 8.5h8M8 12.5h6'/%3E%3C/svg%3E");
+}
