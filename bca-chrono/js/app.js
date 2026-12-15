@@ -51,11 +51,19 @@ const COLOR_SWATCHES = [
 
 const SPECIAL_THEMES = [
   { id: 'standard', name: 'Standard', desc: 'Classic Chrono · supports accent colors', group: 'standard', preview: ['#141613', '#22251f', 'var(--accent)'] },
-  { id: 'new-year', name: "New Year's", desc: 'Midnight obsidian & champagne gold', group: 'easter', preview: ['#0a0c18', '#15192e', '#f5d061'] },
-  { id: 'diwali', name: 'Diwali', desc: 'Royal indigo, saffron & diya gold', group: 'easter', preview: ['#130b20', '#241438', '#ff9f1c'] },
-  { id: 'christmas', name: 'Christmas', desc: 'Evergreen pine, holly red & snow', group: 'easter', preview: ['#0b1a13', '#132a1e', '#e63946'] },
-  { id: 'halloween', name: 'Halloween', desc: 'Midnight violet & glowing pumpkin', group: 'easter', preview: ['#110a18', '#1e1329', '#ff6b1a'] },
-  { id: 'thanksgiving', name: 'Thanksgiving', desc: 'Warm hearth espresso & harvest amber', group: 'easter', preview: ['#18100c', '#291a12', '#e08a2e'] },
+  { id: 'new-year', name: "New Year's", desc: 'Jan · Midnight obsidian & champagne gold', group: 'easter', preview: ['#0a0c18', '#15192e', '#f5d061'] },
+  { id: 'valentines', name: "Valentine's Day", desc: 'Feb · Velvet rose & blush silk', group: 'easter', preview: ['#1a0812', '#331024', '#ff4d88'] },
+  { id: 'pi-day', name: 'Pi Day', desc: 'Mar · Blueprint cyan & geometric pi', group: 'easter', preview: ['#07131d', '#0f2538', '#38bdf8'] },
+  { id: 'april-fools', name: "April Fools'", desc: 'Apr · Jester violet & electric lime', group: 'easter', preview: ['#160b24', '#2a1545', '#facc15'] },
+  { id: 'easter', name: 'Easter', desc: 'Spring · Pastel meadow & lavender', group: 'easter', preview: ['#101b16', '#1c2e25', '#f9a8d4'] },
+  { id: 'cinco-de-mayo', name: 'Cinco de Mayo', desc: 'May · Fiesta marigold, emerald & red', group: 'easter', preview: ['#190d0b', '#2c1713', '#16a34a'] },
+  { id: 'juneteenth', name: 'Juneteenth', desc: 'Jun · Freedom red, black, green & gold', group: 'easter', preview: ['#140b0b', '#221410', '#eab308'] },
+  { id: 'independence-day', name: 'Independence Day', desc: 'Jul · Star-spangled navy & crimson', group: 'easter', preview: ['#091224', '#132447', '#ef4444'] },
+  { id: 'back-to-school', name: 'Back to School', desc: 'Aug · Chalkboard pine & notebook gold', group: 'easter', preview: ['#0c1712', '#172b21', '#f59e0b'] },
+  { id: 'halloween', name: 'Halloween', desc: 'Oct · Midnight violet & glowing pumpkin', group: 'easter', preview: ['#110a18', '#1e1329', '#ff6b1a'] },
+  { id: 'diwali', name: 'Diwali', desc: 'Nov · Royal indigo, saffron & diya gold', group: 'easter', preview: ['#130b20', '#241438', '#ff9f1c'] },
+  { id: 'thanksgiving', name: 'Thanksgiving', desc: 'Nov · Warm hearth espresso & harvest amber', group: 'easter', preview: ['#18100c', '#291a12', '#e08a2e'] },
+  { id: 'christmas', name: 'Christmas', desc: 'Dec · Evergreen pine, holly red & snow', group: 'easter', preview: ['#0b1a13', '#132a1e', '#e63946'] },
   { id: 'liquid-glass', name: 'Apple Liquid Glass', desc: 'Frosted refraction & specular glass', group: 'easter', preview: ['#0e1526', '#2a3c61', '#7cc4ff'] },
   { id: 'pixel', name: 'Google Pixel', desc: 'Material You frosted pastel pills', group: 'easter', preview: ['#161822', '#262b3d', '#a8c7fa'] },
   { id: 'minimalist', name: 'Minimalist', desc: 'No colors, no fluff — straight text', group: 'easter', preview: ['#0a0a0a', '#171717', '#ffffff'] },
@@ -1623,6 +1631,12 @@ function updateLiveTimerUI(model) {
   const nowCard = document.querySelector('.now-card');
   if (nowCard) nowCard.classList.toggle('is-ending', model.isEnding);
 
+  const holidayEl = document.querySelector('[data-live-holiday-countdown]');
+  if (holidayEl) {
+    const targetMs = Number(holidayEl.dataset.targetMs || 0);
+    if (targetMs > 0) holidayEl.textContent = formatHolidayCountdown(targetMs - model.now.getTime());
+  }
+
   renderSidebarTimer(model);
 }
 
@@ -2136,18 +2150,167 @@ function renderHomeBusesCard() {
   `;
 }
 
+function getGregorianEasterDate(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month, day, 0, 0, 0, 0);
+}
+
+function getThanksgivingDate(year) {
+  const nov1 = new Date(year, 10, 1);
+  const offset = (4 - nov1.getDay() + 7) % 7;
+  return new Date(year, 10, 1 + offset + 21, 0, 0, 0, 0);
+}
+
+function getDiwaliDate(year) {
+  const known = {
+    2025: [9, 20],
+    2026: [10, 8],
+    2027: [9, 29],
+    2028: [9, 17],
+    2029: [10, 5],
+    2030: [9, 26]
+  };
+  const [m, d] = known[year] || [10, 1];
+  return new Date(year, m, d, 0, 0, 0, 0);
+}
+
+function getHolidaySvgIcon(id) {
+  const icons = {
+    'new-year': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.1 5.8 5.9-1.7-3.6 4.9 5.6 2-5.6 2 3.6 4.9-5.9-1.7L12 22l-2.1-5.8-5.9 1.7 3.6-4.9-5.6-2 5.6-2-3.6-4.9 5.9 1.7L12 2Z"/></svg>',
+    valentines: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.7-9.2-9A5.2 5.2 0 0 1 12 6.6a5.2 5.2 0 0 1 9.2 4.9c-1.7 4.3-9.2 9-9.2 9Z"/></svg>',
+    'pi-day': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7v11M15 7v8.5a2.5 2.5 0 0 0 4 2"/></svg>',
+    'april-fools': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 2 6 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>',
+    easter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c4 0 6.5 6 6.5 10.8a6.5 6.5 0 1 1-13 0C5.5 9 8 3 12 3Z"/><path d="M6.3 12.5l3-1.8 2.7 1.8 2.7-1.8 3 1.8"/></svg>',
+    'cinco-de-mayo': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/></svg>',
+    juneteenth: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.5 6.4 6.8.5-5.2 4.4 1.7 6.7L12 16.9l-5.8 3.6 1.7-6.7-5.2-4.4 6.8-.5L12 2.5Z"/></svg>',
+    'independence-day': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="2.2"/></svg>',
+    'back-to-school': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6.5A2.5 2.5 0 0 1 6.5 4H20v16H6.5a2.5 2.5 0 0 0-2.5 2.5Z"/><path d="M8 8.5h8M8 12.5h6"/></svg>',
+    halloween: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c0-1.5 1-2.5 2.5-2.5"/><ellipse cx="12" cy="13.5" rx="8.5" ry="6.5"/><path d="M8.5 12h2M13.5 12h2M8.5 15.8c2 1.2 5 1.2 7 0"/></svg>',
+    diwali: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 2.5 2.8 4.4 2.8 5.8a2.8 2.8 0 0 1-5.6 0C9.2 7.4 10 5.5 12 3Z"/><path d="M4.5 14h15a7.5 7.5 0 0 1-15 0Z"/></svg>',
+    thanksgiving: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2 4.5 4.5-1.5-1.6 4 4.1 1.4-3.2 3.2 1.2 3.4-5-1.2V21h-4v-4.7l-5 1.2 1.2-3.4-3.2-3.2 4.1-1.4-1.6-4L10 7l2-4.5Z"/></svg>',
+    christmas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L6.5 10.5h3L5.5 16h13l-4-5.5h3L12 3Z"/><path d="M12 16v5"/></svg>'
+  };
+  return icons[id] || icons['new-year'];
+}
+
+function getHolidayCountdowns(now) {
+  const ref = now || new Date();
+  const y = ref.getFullYear();
+  const todayStart = new Date(y, ref.getMonth(), ref.getDate(), 0, 0, 0, 0).getTime();
+
+  const defs = [
+    { id: 'new-year', name: "New Year's", getDate: yr => new Date(yr, 0, 1) },
+    { id: 'valentines', name: "Valentine's Day", getDate: yr => new Date(yr, 1, 14) },
+    { id: 'pi-day', name: 'Pi Day', getDate: yr => new Date(yr, 2, 14) },
+    { id: 'april-fools', name: "April Fools'", getDate: yr => new Date(yr, 3, 1) },
+    { id: 'easter', name: 'Easter', getDate: getGregorianEasterDate },
+    { id: 'cinco-de-mayo', name: 'Cinco de Mayo', getDate: yr => new Date(yr, 4, 5) },
+    { id: 'juneteenth', name: 'Juneteenth', getDate: yr => new Date(yr, 5, 19) },
+    { id: 'independence-day', name: 'Independence Day', getDate: yr => new Date(yr, 6, 4) },
+    { id: 'back-to-school', name: 'Back to School', getDate: yr => new Date(yr, 7, 15) },
+    { id: 'halloween', name: 'Halloween', getDate: yr => new Date(yr, 9, 31) },
+    { id: 'diwali', name: 'Diwali', getDate: getDiwaliDate },
+    { id: 'thanksgiving', name: 'Thanksgiving', getDate: getThanksgivingDate },
+    { id: 'christmas', name: 'Christmas', getDate: yr => new Date(yr, 11, 25) }
+  ];
+
+  return defs.map(def => {
+    let dt = def.getDate(y);
+    if (dt.getTime() < todayStart) dt = def.getDate(y + 1);
+    const diffDays = Math.round((dt.getTime() - todayStart) / 86400000);
+    return {
+      id: def.id,
+      name: def.name,
+      date: dt,
+      targetMs: dt.getTime(),
+      diffDays,
+      dateLabel: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    };
+  }).sort((a, b) => a.targetMs - b.targetMs);
+}
+
+function formatHolidayCountdown(ms) {
+  if (ms <= 0) return 'Today';
+  const totalSec = Math.floor(ms / 1000);
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+}
+
+function renderHomeHolidayCountdownsCard() {
+  const list = getHolidayCountdowns(state.now);
+  const next = list[0];
+  const rest = list.slice(1);
+  const liveText = next.diffDays === 0
+    ? 'Today!'
+    : formatHolidayCountdown(next.targetMs - state.now.getTime());
+  const isNextActive = state.specialTheme === next.id;
+
+  return `
+    <section class="rail-card holiday-countdown-card" aria-label="Holiday theme countdowns">
+      <div class="rail-head">
+        <span class="rail-title">${icon('spark')} Holiday countdowns</span>
+        <button class="rail-link" type="button" data-special-theme-pick="${escapeAttr(next.id)}">${isNextActive ? 'Active' : 'Preview'}</button>
+      </div>
+      <div class="holiday-next-hero">
+        <div class="holiday-next-top">
+          <span class="holiday-svg-badge" aria-hidden="true">${getHolidaySvgIcon(next.id)}</span>
+          <div class="holiday-next-copy">
+            <strong>${escapeHtml(next.name)}</strong>
+            <span>${escapeHtml(next.dateLabel)}</span>
+          </div>
+        </div>
+        <div class="holiday-next-timer" data-live-holiday-countdown data-target-ms="${next.diffDays === 0 ? 0 : next.targetMs}">${escapeHtml(liveText)}</div>
+      </div>
+      <div class="holiday-mini-list">
+        ${rest.map(h => {
+    const active = state.specialTheme === h.id;
+    return `
+          <button type="button" class="holiday-mini-row${active ? ' is-active' : ''}" data-special-theme-pick="${escapeAttr(h.id)}" title="Activate ${escapeAttr(h.name)} theme">
+            <span class="holiday-mini-left">
+              <span class="holiday-mini-svg" aria-hidden="true">${getHolidaySvgIcon(h.id)}</span>
+              <span class="holiday-mini-name">${escapeHtml(h.name)}</span>
+            </span>
+            <span class="holiday-mini-right">
+              <span class="holiday-mini-date">${escapeHtml(h.dateLabel)}</span>
+              <span class="holiday-mini-days">${h.diffDays === 0 ? 'Today' : `${h.diffDays}d`}</span>
+            </span>
+          </button>`;
+  }).join('')}
+      </div>
+    </section>
+  `;
+}
+
 function renderFluidTodayRail(affecting, model) {
   const mode = getHomeTimeMode(state.now);
   const facultyCard = renderFacultyWatch(affecting, model);
   const weatherCard = renderWeatherCard();
   const plannerCard = renderTodayPlanner(model);
   const calendarCard = renderTodayCalendarCard();
+  const holidayCard = renderHomeHolidayCountdownsCard();
 
   if (mode === 'sleep') {
     return [
       renderHomeSleepCard(),
       renderHomeLunchCard('next'),
       plannerCard,
+      holidayCard,
       weatherCard
     ].join('');
   }
@@ -2157,6 +2320,7 @@ function renderFluidTodayRail(affecting, model) {
       renderHomeBusesCard(),
       renderHomeLunchCard('next'),
       plannerCard,
+      holidayCard,
       weatherCard
     ].join('');
   }
@@ -2166,6 +2330,7 @@ function renderFluidTodayRail(affecting, model) {
       facultyCard,
       renderHomeLunchCard('today'),
       plannerCard,
+      holidayCard,
       weatherCard,
       calendarCard
     ].join('');
@@ -2175,6 +2340,7 @@ function renderFluidTodayRail(affecting, model) {
     return [
       renderHomeLunchCard('next'),
       plannerCard,
+      holidayCard,
       weatherCard,
       facultyCard,
       calendarCard
@@ -2206,6 +2372,7 @@ function renderFluidTodayRail(affecting, model) {
     facultyCard,
     showLunch ? renderHomeLunchCard('today') : '',
     plannerCard,
+    holidayCard,
     weatherCard,
     calendarCard
   ].join('');
@@ -7732,7 +7899,7 @@ function renderSettings() {
           <div class="easter-drawer-row">
             <div class="setting-row-copy">
               <div class="setting-row-title">Auto-activate holiday themes</div>
-              <div class="setting-row-desc">Automatically switch during event months (Jan New Year's · Oct Halloween · Nov Diwali &amp; Thanksgiving · Dec Christmas).</div>
+              <div class="setting-row-desc">Automatically switch during event months (every month Jan–Dec has its own holiday theme).</div>
             </div>
             <label class="switch" style="flex:none;">
               <input type="checkbox" data-auto-holiday-toggle ${(() => { try { return localStorage.getItem('bca_chrono_auto_holiday_v1') === '1' ? 'checked' : ''; } catch (_) { return ''; } })()} aria-label="Auto-activate holiday themes during event months">

@@ -4024,3 +4024,170 @@ html[data-special-theme="pixel"] label.switch input:checked + .switch-track::aft
     letter-spacing: -0.04em !important;
   }
 }
+
+
+/* ==========================================================================
+   v110: 8 NEW MONTHLY HOLIDAY THEMES (Light + Dark)
+   Valentine's, Pi Day, April Fools', Easter, Cinco de Mayo, Juneteenth,
+   Independence Day, Back to School
+   ========================================================================== */
+
+/* --- Valentine's Day (Feb) --- */
+html[data-special-theme="valentines"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #150710; --bg-2: #220b1a; --surface: #250d1d; --surface-2: #331227; --surface-3: #431834;
+  --sidebar: #180812; --ink-card: #290e20; --on-ink: #fff1f5; --on-ink-muted: #f4b6cc;
+  --ink: #fff1f5; --ink-2: #fbcfe8; --muted: #e89db9; --faint: #b66c8a;
+  --line: rgba(255, 77, 136, 0.24); --line-2: rgba(255, 77, 136, 0.42); --line-3: rgba(255, 77, 136, 0.62);
+  --accent: #ff4d88; --accent-ink: #ffffff; --accent-text: #ff85ae;
+  --accent-soft: rgba(255, 77, 136, 0.18); --accent-line: rgba(255, 77, 136, 0.45);
+}
+html[data-special-theme="valentines"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #fff5f8; --bg-2: #ffe8ef; --surface: #ffffff; --surface-2: #fff0f5; --surface-3: #ffe0ea;
+  --sidebar: #fff8fa; --ink-card: #ffffff; --on-ink: #3b0a20; --on-ink-muted: #7e2e4f;
+  --ink: #3b0a20; --ink-2: #631739; --muted: #7e2e4f; --faint: #a15272;
+  --line: rgba(219, 39, 119, 0.20); --line-2: rgba(219, 39, 119, 0.36); --line-3: rgba(219, 39, 119, 0.54);
+  --accent: #db2777; --accent-ink: #ffffff; --accent-text: #be185d;
+  --accent-soft: rgba(219, 39, 119, 0.12); --accent-line: rgba(219, 39, 119, 0.38);
+}
+
+/* --- Pi Day (Mar) --- */
+html[data-special-theme="pi-day"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07121d; --bg-2: #0c1d2e; --surface: #0e2236; --surface-2: #142f4a; --surface-3: #1b3d5e;
+  --sidebar: #081522; --ink-card: #10263b; --on-ink: #e0f2fe; --on-ink-muted: #93c5fd;
+  --ink: #e0f2fe; --ink-2: #bae6fd; --muted: #7dd3fc; --faint: #4b8fb3;
+  --line: rgba(56, 189, 248, 0.22); --line-2: rgba(56, 189, 248, 0.38); --line-3: rgba(56, 189, 248, 0.58);
+  --accent: #38bdf8; --accent-ink: #041524; --accent-text: #7dd3fc;
+  --accent-soft: rgba(56, 189, 248, 0.16); --accent-line: rgba(56, 189, 248, 0.42);
+}
+html[data-special-theme="pi-day"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #f0f8ff; --bg-2: #e2f1fd; --surface: #ffffff; --surface-2: #eef7ff; --surface-3: #dceeff;
+  --sidebar: #f5faff; --ink-card: #ffffff; --on-ink: #082036; --on-ink-muted: #2d557a;
+  --ink: #082036; --ink-2: #12385c; --muted: #2d557a; --faint: #577da0;
+  --line: rgba(2, 132, 199, 0.20); --line-2: rgba(2, 132, 199, 0.36); --line-3: rgba(2, 132, 199, 0.54);
+  --accent: #0284c7; --accent-ink: #ffffff; --accent-text: #0369a1;
+  --accent-soft: rgba(2, 132, 199, 0.12); --accent-line: rgba(2, 132, 199, 0.38);
+}
+
+/* --- April Fools' Day (Apr 1-7) --- */
+html[data-special-theme="april-fools"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #130921; --bg-2: #1e0f33; --surface: #23113d; --surface-2: #2f1752; --surface-3: #3d1e69;
+  --sidebar: #160a26; --ink-card: #261342; --on-ink: #fefce8; --on-ink-muted: #e9d5ff;
+  --ink: #fefce8; --ink-2: #f3e8ff; --muted: #d8b4fe; --faint: #9f75cc;
+  --line: rgba(250, 204, 21, 0.24); --line-2: rgba(250, 204, 21, 0.42); --line-3: rgba(250, 204, 21, 0.62);
+  --accent: #facc15; --accent-ink: #1a0b2e; --accent-text: #fde047;
+  --accent-soft: rgba(250, 204, 21, 0.16); --accent-line: rgba(250, 204, 21, 0.42);
+}
+html[data-special-theme="april-fools"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #faf5ff; --bg-2: #f3e8ff; --surface: #ffffff; --surface-2: #f8f0ff; --surface-3: #eedcff;
+  --sidebar: #fcf9ff; --ink-card: #ffffff; --on-ink: #240d3d; --on-ink-muted: #5e358a;
+  --ink: #240d3d; --ink-2: #3f1a69; --muted: #5e358a; --faint: #8459b0;
+  --line: rgba(147, 51, 234, 0.20); --line-2: rgba(147, 51, 234, 0.36); --line-3: rgba(147, 51, 234, 0.54);
+  --accent: #9333ea; --accent-ink: #ffffff; --accent-text: #7e22ce;
+  --accent-soft: rgba(147, 51, 234, 0.12); --accent-line: rgba(147, 51, 234, 0.38);
+}
+
+/* --- Easter (Spring) --- */
+html[data-special-theme="easter"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1915; --bg-2: #16261f; --surface: #1a2d25; --surface-2: #223b31; --surface-3: #2b4a3e;
+  --sidebar: #111d18; --ink-card: #1c3128; --on-ink: #fdf2f8; --on-ink-muted: #fbcfe8;
+  --ink: #fdf2f8; --ink-2: #d1fae5; --muted: #a7f3d0; --faint: #6ea88e;
+  --line: rgba(249, 168, 212, 0.24); --line-2: rgba(249, 168, 212, 0.40); --line-3: rgba(249, 168, 212, 0.58);
+  --accent: #f9a8d4; --accent-ink: #1a0d15; --accent-text: #fbcfe8;
+  --accent-soft: rgba(249, 168, 212, 0.16); --accent-line: rgba(249, 168, 212, 0.42);
+}
+html[data-special-theme="easter"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4fbf7; --bg-2: #e7f6ee; --surface: #ffffff; --surface-2: #effaf4; --surface-3: #dff3e8;
+  --sidebar: #f8fdfb; --ink-card: #ffffff; --on-ink: #142c21; --on-ink-muted: #396652;
+  --ink: #142c21; --ink-2: #224737; --muted: #396652; --faint: #628c79;
+  --line: rgba(219, 39, 119, 0.18); --line-2: rgba(219, 39, 119, 0.32); --line-3: rgba(219, 39, 119, 0.48);
+  --accent: #c026d3; --accent-ink: #ffffff; --accent-text: #a21caf;
+  --accent-soft: rgba(192, 38, 211, 0.11); --accent-line: rgba(192, 38, 211, 0.35);
+}
+
+/* --- Cinco de Mayo (May) --- */
+html[data-special-theme="cinco-de-mayo"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #160c0a; --bg-2: #24130f; --surface: #281511; --surface-2: #361c17; --surface-3: #45241e;
+  --sidebar: #190d0b; --ink-card: #2c1713; --on-ink: #fffbeb; --on-ink-muted: #fde68a;
+  --ink: #fffbeb; --ink-2: #fef3c7; --muted: #fcd34d; --faint: #b88b3a;
+  --line: rgba(34, 197, 94, 0.25); --line-2: rgba(34, 197, 94, 0.42); --line-3: rgba(34, 197, 94, 0.62);
+  --accent: #22c55e; --accent-ink: #05200e; --accent-text: #4ade80;
+  --accent-soft: rgba(34, 197, 94, 0.16); --accent-line: rgba(34, 197, 94, 0.42);
+}
+html[data-special-theme="cinco-de-mayo"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #fffaf0; --bg-2: #fef1d8; --surface: #ffffff; --surface-2: #fff7e6; --surface-3: #fdebc8;
+  --sidebar: #fffcf5; --ink-card: #ffffff; --on-ink: #2b140d; --on-ink-muted: #6e3b2c;
+  --ink: #2b140d; --ink-2: #4a2318; --muted: #6e3b2c; --faint: #966151;
+  --line: rgba(22, 163, 74, 0.22); --line-2: rgba(22, 163, 74, 0.38); --line-3: rgba(22, 163, 74, 0.56);
+  --accent: #15803d; --accent-ink: #ffffff; --accent-text: #166534;
+  --accent-soft: rgba(21, 128, 61, 0.12); --accent-line: rgba(21, 163, 74, 0.38);
+}
+
+/* --- Juneteenth (Jun) --- */
+html[data-special-theme="juneteenth"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #120909; --bg-2: #1f0f0f; --surface: #241212; --surface-2: #311818; --surface-3: #402020;
+  --sidebar: #150a0a; --ink-card: #261313; --on-ink: #fefce8; --on-ink-muted: #fde047;
+  --ink: #fefce8; --ink-2: #fef08a; --muted: #facc15; --faint: #b38f24;
+  --line: rgba(234, 179, 8, 0.24); --line-2: rgba(234, 179, 8, 0.42); --line-3: rgba(234, 179, 8, 0.62);
+  --accent: #eab308; --accent-ink: #1a0d05; --accent-text: #fde047;
+  --accent-soft: rgba(234, 179, 8, 0.16); --accent-line: rgba(234, 179, 8, 0.42);
+}
+html[data-special-theme="juneteenth"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #fdfbf4; --bg-2: #f8f2df; --surface: #ffffff; --surface-2: #fbf7ea; --surface-3: #f3ead2;
+  --sidebar: #fefcf7; --ink-card: #ffffff; --on-ink: #24110b; --on-ink-muted: #663829;
+  --ink: #24110b; --ink-2: #422117; --muted: #663829; --faint: #8c5c4d;
+  --line: rgba(185, 28, 28, 0.20); --line-2: rgba(185, 28, 28, 0.36); --line-3: rgba(185, 28, 28, 0.54);
+  --accent: #b91c1c; --accent-ink: #ffffff; --accent-text: #991b1b;
+  --accent-soft: rgba(185, 28, 28, 0.11); --accent-line: rgba(185, 28, 28, 0.36);
+}
+
+/* --- Independence Day (Jul) --- */
+html[data-special-theme="independence-day"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #070e1f; --bg-2: #0d1833; --surface: #101e3d; --surface-2: #172952; --surface-3: #1e3569;
+  --sidebar: #081024; --ink-card: #122145; --on-ink: #f8fafc; --on-ink-muted: #cbd5e1;
+  --ink: #f8fafc; --ink-2: #e2e8f0; --muted: #93c5fd; --faint: #5f83b8;
+  --line: rgba(239, 68, 68, 0.26); --line-2: rgba(239, 68, 68, 0.44); --line-3: rgba(239, 68, 68, 0.64);
+  --accent: #ef4444; --accent-ink: #ffffff; --accent-text: #f87171;
+  --accent-soft: rgba(239, 68, 68, 0.18); --accent-line: rgba(239, 68, 68, 0.44);
+}
+html[data-special-theme="independence-day"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f7fc; --bg-2: #e9effa; --surface: #ffffff; --surface-2: #f1f5fc; --surface-3: #e1eaf8;
+  --sidebar: #f8fafe; --ink-card: #ffffff; --on-ink: #0f1b38; --on-ink-muted: #394e7a;
+  --ink: #0f1b38; --ink-2: #1d3261; --muted: #394e7a; --faint: #6378a3;
+  --line: rgba(29, 78, 216, 0.20); --line-2: rgba(29, 78, 216, 0.36); --line-3: rgba(29, 78, 216, 0.54);
+  --accent: #dc2626; --accent-ink: #ffffff; --accent-text: #b91c1c;
+  --accent-soft: rgba(220, 38, 38, 0.11); --accent-line: rgba(220, 38, 38, 0.36);
+}
+
+/* --- Back to School (Aug / Sep) --- */
+html[data-special-theme="back-to-school"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b140f; --bg-2: #122119; --surface: #15261d; --surface-2: #1d3327; --surface-3: #254233;
+  --sidebar: #0d1711; --ink-card: #172b21; --on-ink: #fefce8; --on-ink-muted: #fde68a;
+  --ink: #fefce8; --ink-2: #fef3c7; --muted: #fcd34d; --faint: #8aa38c;
+  --line: rgba(245, 158, 11, 0.24); --line-2: rgba(245, 158, 11, 0.42); --line-3: rgba(245, 158, 11, 0.62);
+  --accent: #f59e0b; --accent-ink: #1a1004; --accent-text: #fbbf24;
+  --accent-soft: rgba(245, 158, 11, 0.16); --accent-line: rgba(245, 158, 11, 0.42);
+}
+html[data-special-theme="back-to-school"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #fdfbf5; --bg-2: #f6f1e1; --surface: #ffffff; --surface-2: #faf6eb; --surface-3: #efe7d0;
+  --sidebar: #fefcf7; --ink-card: #ffffff; --on-ink: #13261b; --on-ink-muted: #3d5c49;
+  --ink: #13261b; --ink-2: #21402e; --muted: #3d5c49; --faint: #678774;
+  --line: rgba(180, 83, 9, 0.20); --line-2: rgba(180, 83, 9, 0.36); --line-3: rgba(180, 83, 9, 0.54);
+  --accent: #d97706; --accent-ink: #ffffff; --accent-text: #b45309;
+  --accent-soft: rgba(217, 119, 6, 0.12); --accent-line: rgba(217, 119, 6, 0.38);
+}

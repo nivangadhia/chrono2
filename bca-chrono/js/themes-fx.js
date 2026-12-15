@@ -496,6 +496,20 @@
         fxCtx.quadraticCurveTo(r * 0.8, -r * 0.2, 0, r);
         fxCtx.quadraticCurveTo(-r * 0.8, -r * 0.2, 0, -r);
         fxCtx.fill();
+      } else if (p.shape === 'heart') {
+        fxCtx.fillStyle = p.color;
+        const r = p.size * 0.48;
+        fxCtx.beginPath();
+        fxCtx.moveTo(0, r * 0.7);
+        fxCtx.bezierCurveTo(r * 1.4, -r * 0.2, r * 0.7, -r * 1.1, 0, -r * 0.35);
+        fxCtx.bezierCurveTo(-r * 0.7, -r * 1.1, -r * 1.4, -r * 0.2, 0, r * 0.7);
+        fxCtx.fill();
+      } else if (p.shape === 'egg') {
+        fxCtx.fillStyle = p.color;
+        const r = p.size * 0.45;
+        fxCtx.beginPath();
+        fxCtx.ellipse(0, 0, r * 0.72, r, 0, 0, Math.PI * 2);
+        fxCtx.fill();
       } else if (p.glyph) {
         fxCtx.font = `${p.size}px ui-monospace, sans-serif`;
         fxCtx.fillStyle = p.color;
@@ -518,7 +532,10 @@
 
   function startCanvases(theme, mode) {
     stopCanvases();
-    const animatedThemes = new Set(['christmas', 'new-year', 'diwali', 'halloween', 'thanksgiving', 'hacker']);
+    const animatedThemes = new Set([
+      'christmas', 'new-year', 'diwali', 'halloween', 'thanksgiving', 'hacker',
+      'valentines', 'pi-day', 'april-fools', 'easter', 'cinco-de-mayo', 'juneteenth', 'independence-day', 'back-to-school'
+    ]);
     if (!animatedThemes.has(theme) || REDUCED_MOTION_MQ.matches) return;
     const isLight = mode === 'light';
 
@@ -803,6 +820,164 @@
         ctx.globalAlpha = 1;
       }
       bgRaf = requestAnimationFrame(drawMaple);
+      return;
+    }
+
+    if (theme === 'valentines') {
+      const cols = isLight ? ['#e11d48', '#db2777', '#f43f5e'] : ['#ff4d88', '#fb7185', '#f472b6'];
+      const hearts = Array.from({ length: 28 }, () => ({
+        x: Math.random() * bgCanvas.width, y: Math.random() * bgCanvas.height,
+        vy: -(0.7 + Math.random() * 1.4), s: 5 + Math.random() * 7,
+        p: Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)]
+      }));
+      function drawHearts(now) {
+        if (!bgCanvas) return;
+        bgRaf = requestAnimationFrame(drawHearts);
+        if (document.hidden || now - lastBg < FRAME_MS) return;
+        lastBg = now;
+        ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+        ctx.globalAlpha = isLight ? 0.45 : 0.62;
+        for (let i = 0; i < hearts.length; i += 1) {
+          const h = hearts[i];
+          h.p += 0.04; h.y += h.vy; h.x += Math.sin(h.p) * 0.6;
+          if (h.y < -18) { h.y = bgCanvas.height + 18; h.x = Math.random() * bgCanvas.width; }
+          ctx.save(); ctx.translate(h.x, h.y); ctx.fillStyle = h.c;
+          ctx.beginPath();
+          ctx.moveTo(0, h.s * 0.7);
+          ctx.bezierCurveTo(h.s * 1.3, -h.s * 0.2, h.s * 0.7, -h.s * 1.1, 0, -h.s * 0.35);
+          ctx.bezierCurveTo(-h.s * 0.7, -h.s * 1.1, -h.s * 1.3, -h.s * 0.2, 0, h.s * 0.7);
+          ctx.fill(); ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+      bgRaf = requestAnimationFrame(drawHearts);
+      return;
+    }
+
+    if (theme === 'pi-day') {
+      const tokens = ['π', '3.14', '159', '265', '2πr', 'πr²'];
+      const col = isLight ? 'rgba(2, 132, 199, 0.34)' : 'rgba(56, 189, 248, 0.34)';
+      const items = Array.from({ length: 24 }, (_, idx) => ({
+        x: Math.random() * bgCanvas.width, y: Math.random() * bgCanvas.height,
+        vy: -(0.4 + Math.random() * 0.9), vx: (Math.random() - 0.5) * 0.4,
+        t: tokens[idx % tokens.length], fs: 11 + Math.random() * 10
+      }));
+      function drawPi(now) {
+        if (!bgCanvas) return;
+        bgRaf = requestAnimationFrame(drawPi);
+        if (document.hidden || now - lastBg < FRAME_MS) return;
+        lastBg = now;
+        ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+        ctx.fillStyle = col;
+        for (let i = 0; i < items.length; i += 1) {
+          const it = items[i];
+          it.y += it.vy; it.x += it.vx;
+          if (it.y < -20) { it.y = bgCanvas.height + 20; it.x = Math.random() * bgCanvas.width; }
+          ctx.font = `600 ${it.fs}px ui-monospace, monospace`;
+          ctx.fillText(it.t, it.x, it.y);
+        }
+      }
+      bgRaf = requestAnimationFrame(drawPi);
+      return;
+    }
+
+    if (['april-fools', 'cinco-de-mayo', 'easter'].includes(theme)) {
+      const palMap = {
+        'april-fools': ['#facc15', '#a855f7', '#22c55e', '#f43f5e'],
+        'cinco-de-mayo': ['#16a34a', '#ffffff', '#ef4444', '#f59e0b'],
+        easter: ['#f9a8d4', '#a7f3d0', '#c4b5fd', '#fde68a']
+      };
+      const pal = palMap[theme];
+      const bits = Array.from({ length: 34 }, () => ({
+        x: Math.random() * bgCanvas.width, y: Math.random() * bgCanvas.height,
+        vy: 0.9 + Math.random() * 1.6, vx: (Math.random() - 0.5) * 1.0,
+        r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.09,
+        w: 4 + Math.random() * 5, h: 3 + Math.random() * 4,
+        c: pal[Math.floor(Math.random() * pal.length)]
+      }));
+      function drawFestiveBits(now) {
+        if (!bgCanvas) return;
+        bgRaf = requestAnimationFrame(drawFestiveBits);
+        if (document.hidden || now - lastBg < FRAME_MS) return;
+        lastBg = now;
+        ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+        ctx.globalAlpha = isLight ? 0.58 : 0.68;
+        for (let i = 0; i < bits.length; i += 1) {
+          const b = bits[i];
+          b.y += b.vy; b.x += b.vx + Math.sin(b.r) * 0.5; b.r += b.vr;
+          if (b.y > bgCanvas.height + 14) { b.y = -14; b.x = Math.random() * bgCanvas.width; }
+          ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.fillStyle = b.c;
+          if (theme === 'easter') {
+            ctx.beginPath(); ctx.ellipse(0, 0, b.w * 0.5, b.w * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
+          }
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+      bgRaf = requestAnimationFrame(drawFestiveBits);
+      return;
+    }
+
+    if (theme === 'independence-day' || theme === 'juneteenth') {
+      const pal = theme === 'independence-day'
+        ? ['#ef4444', '#ffffff', '#3b82f6']
+        : ['#ef4444', '#eab308', '#22c55e'];
+      const sparks = [];
+      let nextBurst = 0;
+      function spawnBurst() {
+        const cx = (0.15 + Math.random() * 0.7) * bgCanvas.width;
+        const cy = (0.15 + Math.random() * 0.5) * bgCanvas.height;
+        const col = pal[Math.floor(Math.random() * pal.length)];
+        for (let i = 0; i < 24; i += 1) {
+          const a = (Math.PI * 2 * i) / 24 + Math.random() * 0.12;
+          const sp = 1.4 + Math.random() * 3.0;
+          sparks.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, a: 1, c: col });
+        }
+      }
+      function drawStarFireworks(now) {
+        if (!bgCanvas) return;
+        bgRaf = requestAnimationFrame(drawStarFireworks);
+        if (document.hidden || now - lastBg < FRAME_MS) return;
+        lastBg = now;
+        ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+        if (now > nextBurst) { spawnBurst(); nextBurst = now + 900 + Math.random() * 900; }
+        for (let i = sparks.length - 1; i >= 0; i -= 1) {
+          const s = sparks[i];
+          s.x += s.vx; s.y += s.vy; s.vy += 0.04; s.a -= 0.025;
+          if (s.a <= 0) { sparks.splice(i, 1); continue; }
+          ctx.globalAlpha = s.a * (isLight ? 0.65 : 0.85);
+          ctx.fillStyle = s.c;
+          ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+      bgRaf = requestAnimationFrame(drawStarFireworks);
+      return;
+    }
+
+    if (theme === 'back-to-school') {
+      const col = isLight ? 'rgba(217, 119, 6, 0.35)' : 'rgba(251, 191, 36, 0.35)';
+      const dots = Array.from({ length: 22 }, () => ({
+        x: Math.random() * bgCanvas.width, y: Math.random() * bgCanvas.height,
+        vy: -(0.35 + Math.random() * 0.7), r: 1.5 + Math.random() * 2.4
+      }));
+      function drawChalk(now) {
+        if (!bgCanvas) return;
+        bgRaf = requestAnimationFrame(drawChalk);
+        if (document.hidden || now - lastBg < FRAME_MS) return;
+        lastBg = now;
+        ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+        ctx.fillStyle = col;
+        for (let i = 0; i < dots.length; i += 1) {
+          const d = dots[i];
+          d.y += d.vy;
+          if (d.y < -10) { d.y = bgCanvas.height + 10; d.x = Math.random() * bgCanvas.width; }
+          ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      bgRaf = requestAnimationFrame(drawChalk);
     }
   }
 
@@ -1425,6 +1600,14 @@
     const configs = {
       christmas: { shapes: ['snowflake', 'spark', 'tree', 'star'], colors: ['#ffffff', '#ffd166', '#22c55e', '#e63946'], n: 12 },
       'new-year': { shapes: ['spark', 'star', null], colors: ['#f5d061', '#fde68a', '#e11d48', '#38bdf8', '#c084fc'], n: 24 },
+      valentines: { shapes: ['heart', 'spark'], colors: ['#ff4d88', '#fb7185', '#f472b6', '#ffffff'], n: 14 },
+      'pi-day': { glyphs: ['π', '3', '1', '4'], colors: ['#38bdf8', '#7dd3fc', '#facc15'], n: 12 },
+      'april-fools': { shapes: ['star', 'spark', null], colors: ['#facc15', '#a855f7', '#22c55e', '#f43f5e'], n: 18 },
+      easter: { shapes: ['egg', 'spark'], colors: ['#f9a8d4', '#a7f3d0', '#c4b5fd', '#fde68a'], n: 14 },
+      'cinco-de-mayo': { shapes: ['star', 'spark'], colors: ['#16a34a', '#ffffff', '#ef4444', '#f59e0b'], n: 16 },
+      juneteenth: { shapes: ['star', 'spark'], colors: ['#ef4444', '#eab308', '#22c55e'], n: 16 },
+      'independence-day': { shapes: ['star', 'spark'], colors: ['#ef4444', '#ffffff', '#3b82f6'], n: 18 },
+      'back-to-school': { shapes: ['star', 'spark'], colors: ['#f59e0b', '#fbbf24', '#34d399'], n: 12 },
       diwali: { shapes: ['spark', 'flame', 'star'], colors: ['#ffd166', '#ff9f1c', '#ec4899'], n: 16 },
       halloween: { shapes: ['bat', 'spark', 'star'], colors: ['#ff6b1a', '#a855f7', '#70e000'], n: 12 },
       thanksgiving: { shapes: ['leaf', 'spark'], colors: ['#ea580c', '#f59e0b', '#dc2626'], n: 12 },
@@ -1454,7 +1637,7 @@
 
   document.addEventListener('pointerdown', e => {
     const mode = getClickFxMode();
-    if (mode !== 'off' && ['christmas', 'new-year', 'diwali', 'halloween', 'thanksgiving', 'hacker'].includes(activeTheme)) {
+    if (mode !== 'off' && ['christmas', 'new-year', 'valentines', 'pi-day', 'april-fools', 'easter', 'cinco-de-mayo', 'juneteenth', 'independence-day', 'back-to-school', 'diwali', 'halloween', 'thanksgiving', 'hacker'].includes(activeTheme)) {
       spawnClickBurst(e.clientX, e.clientY, activeTheme);
     }
     if (mode !== 'off' && activeTheme === 'pixel' && !REDUCED_MOTION_MQ.matches) {
@@ -1559,6 +1742,14 @@
     pixel: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="11" fill="#004a77"/><path d="M18 5c3.2 0 5.1 2.2 6.6 3.7C26.1 10.2 28.3 12 28.3 15.2c0 3.2-2.2 5.1-3.7 6.6-1.5 1.5-3.4 3.7-6.6 3.7s-5.1-2.2-6.6-3.7C9.9 20.3 7.7 18.4 7.7 15.2c0-3.2 2.2-5 3.7-6.5C12.9 7.2 14.8 5 18 5Z" transform="translate(0 2.8)" fill="#a8c7fa"/><circle cx="18" cy="18" r="5.5" fill="#041e49"/><path d="M18 14.8V18l2.6 1.5" stroke="#c2e7ff" stroke-width="1.8" stroke-linecap="round"/></svg>`,
     christmas: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#0f3d24"/><rect x="15" y="4.5" width="6" height="3.2" rx="1" fill="#ffd166"/><circle cx="18" cy="19.5" r="10.5" fill="#c1121f" stroke="#ffd166" stroke-width="1.6"/><path d="M18 13.2V19.5l4.2 2.2" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/><circle cx="18" cy="19.5" r="1.5" fill="#ffd166"/></svg>`,
     'new-year': `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#0b1026"/><path d="M18 4.5l2.2 7.5 7.3-3-4.6 6.4 7.1 2.6-7.1 2.6 4.6 6.4-7.3-3L18 31.5l-2.2-7.5-7.3 3 4.6-6.4L6 18l7.1-2.6-4.6-6.4 7.3 3L18 4.5Z" fill="#f5d061" fill-opacity="0.22" stroke="#f5d061" stroke-width="1.3"/><circle cx="18" cy="18" r="6.2" fill="#0b1026" stroke="#fde68a" stroke-width="1.5"/><path d="M18 14.5V18l2.8 1.6" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    valentines: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#330b1f"/><path d="M18 28.5s-9.5-5.8-11.4-11.2A6.5 6.5 0 0 1 18 11.2a6.5 6.5 0 0 1 11.4 6.1C27.5 22.7 18 28.5 18 28.5Z" fill="#ff4d88" stroke="#fbcfe8" stroke-width="1.4"/></svg>`,
+    'pi-day': `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#0a1c2e"/><rect x="2" y="2" width="32" height="32" rx="7" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.2"/><path d="M9.5 12h17M14.5 12v13M21.5 12v10.2a2.8 2.8 0 0 0 4.5 2.2" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    'april-fools': `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#23103a"/><circle cx="18" cy="18" r="10.5" fill="#facc15"/><circle cx="14.2" cy="15.2" r="1.6" fill="#23103a"/><circle cx="21.8" cy="15.2" r="1.6" fill="#23103a"/><path d="M12.8 20.5c1.5 3.2 8.9 3.2 10.4 0" stroke="#23103a" stroke-width="2.1" stroke-linecap="round"/></svg>`,
+    easter: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#13261d"/><path d="M18 6.5c5.2 0 8.5 7.8 8.5 14a8.5 8.5 0 1 1-17 0c0-6.2 3.3-14 8.5-14Z" fill="#f9a8d4" stroke="#a7f3d0" stroke-width="1.5"/><path d="M10.2 19.5l3.9-2.3 3.9 2.3 3.9-2.3 3.9 2.3" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+    'cinco-de-mayo': `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#1e0f0c"/><rect x="5" y="7" width="8.5" height="22" rx="2" fill="#16a34a"/><rect x="13.7" y="7" width="8.6" height="22" fill="#ffffff"/><rect x="22.5" y="7" width="8.5" height="22" rx="2" fill="#ef4444"/><circle cx="18" cy="18" r="3.4" fill="#f59e0b"/></svg>`,
+    juneteenth: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#180b0b"/><path d="M0 9a9 9 0 0 1 9-9h18a9 9 0 0 1 9 9v9H0V9Z" fill="#dc2626"/><path d="M0 18h36v9a9 9 0 0 1-9 9H9a9 9 0 0 1-9-9v-9Z" fill="#16a34a"/><path d="M18 7.5l2.8 6.9 7.4.6-5.6 4.8 1.8 7.2L18 23.1 11.6 27l1.8-7.2-5.6-4.8 7.4-.6L18 7.5Z" fill="#facc15"/></svg>`,
+    'independence-day': `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#0b1836"/><path d="M18 5.5l2.5 6.8 7.2.4-5.6 4.5 2 7-6.1-4.1-6.1 4.1 2-7-5.6-4.5 7.2-.4L18 5.5Z" fill="#ffffff" stroke="#ef4444" stroke-width="1.3"/><path d="M7 27.5h22" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+    'back-to-school': `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#0f2419"/><rect x="8" y="7" width="20" height="22" rx="3" fill="#163626" stroke="#f59e0b" stroke-width="1.6"/><path d="M12.5 13h11M12.5 18h11M12.5 23h7" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/></svg>`,
     diwali: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#231042"/><path d="M18 6.5c3.4 4.2 4.6 7.4 4.6 9.8a4.6 4.6 0 0 1-9.2 0c0-2.4 1.2-5.6 4.6-9.8Z" fill="#ffd166"/><path d="M18 10.6c1.7 2.2 2.3 3.9 2.3 5.2a2.3 2.3 0 0 1-4.6 0c0-1.3.6-3 2.3-5.2Z" fill="#ff6b1a"/><path d="M7.5 21.5h21c-1.4 5.2-5.4 8-10.5 8s-9.1-2.8-10.5-8Z" fill="#f59e0b" stroke="#ffd166" stroke-width="1.3"/></svg>`,
     halloween: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#1c0b2e"/><path d="M18 6.5c0-1.5 1.8-2.5 3.2-1.8" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/><ellipse cx="18" cy="19.5" rx="11.5" ry="9.5" fill="#f97316"/><path d="M12.2 17l2.5-2.6 2.3 2.6h-4.8ZM19 17l2.3-2.6 2.5 2.6H19Z" fill="#1c0b2e"/><path d="M12 22.8l2 1.6 2-1.6 2 1.6 2-1.6 2 1.6 2-1.6" stroke="#1c0b2e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     thanksgiving: `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="36" height="36" rx="9" fill="#2c170b"/><path d="M18 6l2.5 6.2 5.8-2.2-2.4 5.5 5.6 1.5-4.6 4.2 1.8 4.8-6.7-1.6V30h-4v-5.6L9.3 26l1.8-4.8-4.6-4.2 5.6-1.5-2.4-5.5 5.8 2.2L18 6Z" fill="#ea580c" stroke="#fbbf24" stroke-width="1.2"/><circle cx="18" cy="18.5" r="3.6" fill="#2c170b" stroke="#fbbf24" stroke-width="1.2"/><path d="M18 16.5v2l1.6 1" stroke="#fbbf24" stroke-width="1.3" stroke-linecap="round"/></svg>`,
@@ -1651,6 +1842,13 @@
     const m = d.getMonth(); // 0=Jan ... 11=Dec
     const day = d.getDate();
     if (m === 0) return 'new-year';
+    if (m === 1) return 'valentines';
+    if (m === 2) return 'pi-day';
+    if (m === 3) return day <= 7 ? 'april-fools' : 'easter';
+    if (m === 4) return 'cinco-de-mayo';
+    if (m === 5) return 'juneteenth';
+    if (m === 6) return 'independence-day';
+    if (m === 7 || m === 8) return 'back-to-school';
     if (m === 9) return 'halloween';
     if (m === 10) return day <= 14 ? 'diwali' : 'thanksgiving';
     if (m === 11) return 'christmas';

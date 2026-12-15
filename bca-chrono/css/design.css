@@ -8955,3 +8955,138 @@ html:not([data-special-theme])[data-theme="light"] .now-card .btn-ghost {
     padding: 12px 14px;
   }
 }
+
+
+/* ==========================================================================
+   v110: Today Page Holiday Countdowns Rail Card
+   ========================================================================== */
+.holiday-next-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line, var(--line-2));
+  margin-bottom: 10px;
+}
+.holiday-next-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.holiday-svg-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  background: var(--surface);
+  color: var(--accent-text, var(--accent));
+  border: 1px solid var(--accent-line, var(--line));
+}
+.holiday-svg-badge svg {
+  width: 18px;
+  height: 18px;
+}
+.holiday-next-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.holiday-next-copy strong {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.holiday-next-copy span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.holiday-next-timer {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-text, var(--accent));
+}
+.holiday-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 224px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.holiday-mini-row {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.holiday-mini-row:hover {
+  border-color: var(--accent-line, var(--line-2));
+}
+.holiday-mini-row.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.holiday-mini-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.holiday-mini-svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  color: var(--accent-text, var(--accent));
+}
+.holiday-mini-svg svg {
+  width: 16px;
+  height: 16px;
+}
+.holiday-mini-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.holiday-mini-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.holiday-mini-date {
+  font-size: 12px;
+  color: var(--muted);
+}
+.holiday-mini-days {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-text, var(--accent));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
