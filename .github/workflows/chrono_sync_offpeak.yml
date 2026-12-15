@@ -2,8 +2,8 @@ name: BCA Chrono Absence Sync (Off-Peak)
 
 on:
   schedule:
-    # School hours Mon-Fri (11:00-20:45 UTC = 6:00 AM - 4:45 PM EST), every 15 min
-    - cron: '*/15 11-20 * * 1-5'
+    # School hours Mon-Fri (11:00-21:59 UTC = 6:00 AM - 4:59 PM EST), every 15 min (off-minute to avoid cron queue drops)
+    - cron: '4,19,34,49 11-21 * * 1-5'
     # 2 minutes before every Full Day period ends (EST = UTC-5)
     - cron: '48 13 * * 1-5'  # 8:48 AM ET (2m before P1 ends 8:50)
     - cron: '56 13 * * 1-5'  # 8:56 AM ET (2m before HR ends 8:58)
